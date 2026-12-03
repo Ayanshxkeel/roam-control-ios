@@ -73,6 +73,7 @@ struct AccountGate: View {
 }
 private struct SignInView: View {
     @EnvironmentObject var accounts: AccountStore
+    @State private var signInTask: Task<Void, Never>?
     @State private var creating = false
     @State private var ownerLogin = false
     @State private var password2 = ""
@@ -137,7 +138,8 @@ private struct SignInView: View {
                 if !accounts.notice.isEmpty { Text(accounts.notice).foregroundStyle(.orange).accessibilityLabel(accounts.notice) }
                         if !accounts.configured { Text("Online accounts are awaiting server setup.").font(.footnote).foregroundStyle(.secondary) }
                         Button {
-                            Task {
+                            signInTask?.cancel()
+                            signInTask = Task {
                                 await accounts.authenticate(signUp: creating, username: username, email: email, password: password, tiktok: "", instagram: "", stay: stay, ownerPasswords: ownerLogin ? [password, password2, password3] : nil, referralSource: referralSource, referralHandle: referralHandle, profilePhoto: profilePhoto, shareLocation: shareLocation)
                                 password = ""; password2 = ""; password3 = ""
                             }
@@ -145,6 +147,10 @@ private struct SignInView: View {
                             HStack { Spacer(); if accounts.busy { ProgressView() }; Text(ownerLogin ? "Owner sign-in" : (creating ? "Create account" : "Sign in")); Spacer() }.padding(8)
                         }.buttonStyle(.borderedProminent)
                             .disabled(accounts.busy || (ownerLogin && (password2.isEmpty || password3.isEmpty)) || !accounts.configured || email.isEmpty || password.isEmpty || (creating && (referralSource.isEmpty || referralHandle.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "@", with: "").isEmpty || username.trimmingCharacters(in: .whitespaces).isEmpty || password.count < 8)))
+                        if accounts.authenticating {
+                            Text("Connecting to your Roam Control account. If this stalls, cancel and try again with internet connected; airplane mode may prevent sign-in.").font(.caption).foregroundStyle(.secondary)
+                            Button("Cancel sign-in") { signInTask?.cancel(); accounts.cancelAuthentication() }
+                        }
                         if creating { Text("Use at least 8 characters for your password. Your account is available immediately after sign-up.").font(.caption).foregroundStyle(.secondary) }
                     }.padding(28).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30)).padding()
                 }

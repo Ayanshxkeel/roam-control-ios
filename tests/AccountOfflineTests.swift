@@ -9,6 +9,9 @@ final class AccountProtocol: URLProtocol, @unchecked Sendable {
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
     override func startLoading() {
+        if Self.mode == "timeout" {
+            client?.urlProtocol(self, didFailWithError: URLError(.timedOut)); return
+        }
         if Self.mode == "offline" {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return
         }
@@ -130,6 +133,25 @@ final class AccountProtocol: URLProtocol, @unchecked Sendable {
         }
         precondition(race.profile == nil && race.messages.isEmpty, "Local sign-out must not wait for a remote response")
         await logout.value
+        let network = AccountStore.networkConfiguration()
+        precondition(network.timeoutIntervalForResource == 20 && network.timeoutIntervalForRequest == 15 && !network.waitsForConnectivity, "Production requests need bounded network waits")
+        AccountProtocol.mode = "delayed"; AccountProtocol.delayedStarted = false
+        let delayedLogin = Task { await race.authenticate(signUp: false, username: "", email: "slow@example.com", password: "test-password", tiktok: "", instagram: "", stay: false) }
+        for _ in 0..<100 {
+            if AccountProtocol.delayedStarted { break }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        precondition(race.authenticating && race.busy)
+        race.cancelAuthentication()
+        precondition(!race.authenticating && !race.busy && race.profile == nil)
+        AccountProtocol.mode = "login"
+        await race.authenticate(signUp: false, username: "", email: "retry@example.com", password: "test-password", tiktok: "", instagram: "", stay: false)
+        await delayedLogin.value
+        precondition(race.profile != nil && race.notice.isEmpty && !race.busy, "Cancelled older sign-in must not undo a successful retry")
+        AccountProtocol.mode = "timeout"
+        await race.authenticate(signUp: false, username: "", email: "timeout@example.com", password: "test-password", tiktok: "", instagram: "", stay: false)
+        precondition(race.profile == nil && !race.busy && !race.authenticating && race.notice.contains("timed out"), "A timeout must end loading and explain retry")
+        print("PASS: bounded waits, cancel/retry isolation, timeout feedback and spinner cleanup")
         print("PASS: account-switch isolation, stale-setting rejection and immediate local sign-out")
         print("PASS: accepted consent survives an older in-flight account response")
         print("PASS: persisted offline relaunch and explicit sign-out")

@@ -81,6 +81,8 @@ private struct AccountSession: Codable {
         UserDefaults.standard.set(readMessageIDs.map(\.uuidString), forKey: "readMessages.\(id)")
     }
     @Published var busy = false
+    @Published var authenticating = false
+    private var authenticationID = UUID()
     @Published var notice = ""
     @Published var checked = false
     private var session: AccountSession?
@@ -95,9 +97,18 @@ private struct AccountSession: Codable {
     private let keychainService: String
     private let transport: URLSession
     private let endpoint: String?
-    init(endpoint: String? = nil, transport: URLSession = .shared, keychainService: String = "com.ayanshxkeel.roamcontrol.accounts") {
+    init(endpoint: String? = nil, transport: URLSession? = nil, keychainService: String = "com.ayanshxkeel.roamcontrol.accounts") {
         self.keychainService = keychainService
-        self.endpoint = endpoint; self.transport = transport
+        self.endpoint = endpoint
+        self.transport = transport ?? URLSession(configuration: Self.networkConfiguration())
+    }
+    static func networkConfiguration() -> URLSessionConfiguration {
+        let config = URLSessionConfiguration.ephemeral
+        config.timeoutIntervalForRequest = 15
+        config.timeoutIntervalForResource = 20
+        config.waitsForConnectivity = false
+        config.requestCachePolicy = .reloadIgnoringLocalCacheData
+        return config
     }
     private var base: String { endpoint ??  (Bundle.main.object(forInfoDictionaryKey: "AccountServerURL") as? String ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "/")) }
     var configured: Bool { base.hasPrefix("https://") }
@@ -115,13 +126,14 @@ private struct AccountSession: Codable {
         if authenticated, session == nil { throw failure("Please sign in.") }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
-        req.timeoutInterval = 25
+        req.timeoutInterval = 15
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if authenticated, let session { req.setValue("Bearer " + session.access_token, forHTTPHeaderField: "Authorization") }
         var payload = body
         payload["action"] = action
         req.httpBody = try JSONSerialization.data(withJSONObject: payload)
         let (data, response) = try await transport.data(for: req)
+        try Task.checkCancellation()
         guard !authenticated || revision == sessionRevision else { throw CancellationError() }
         guard let response = response as? HTTPURLResponse else { throw failure("Could not reach the account server.") }
         guard (200..<300).contains(response.statusCode) else {
@@ -161,8 +173,9 @@ private struct AccountSession: Codable {
     }
     func authenticate(signUp: Bool, username: String, email: String, password: String, tiktok: String, instagram: String, stay: Bool, ownerPasswords: [String]? = nil, referralSource: String = "", referralHandle: String = "", profilePhoto: String = "", shareLocation: Bool = false) async {
         guard !busy else { return }
-        busy = true; notice = ""
-        defer { busy = false }
+        let operation = UUID(); authenticationID = operation
+        busy = true; authenticating = true; notice = ""
+        defer { if authenticationID == operation { busy = false; authenticating = false } }
         do {
             clearLocalSession()
             remember = stay
@@ -173,6 +186,7 @@ private struct AccountSession: Codable {
             body["share_location"] = shareLocation
             if let ownerPasswords { body["passwords"] = ownerPasswords }
             let reply = try await request(ownerPasswords != nil ? "owner-signin" : (signUp ? "signup" : "signin"), body: body, authenticated: false)
+            guard authenticationID == operation, !Task.isCancelled else { return }
             guard let token = reply.token, let member = reply.profile else { throw failure("Could not sign in. Please try again.") }
             session = AccountSession(access_token: token, refresh_token: token, cachedProfile: member)
             profile = member
@@ -180,7 +194,21 @@ private struct AccountSession: Codable {
             loadReadState()
             dismissedMessageIDs = []
             try save()
-        } catch { clearLocalSession(); notice = error.localizedDescription }
+        } catch {
+            guard authenticationID == operation else { return }
+            clearLocalSession()
+            let networkError = error as NSError
+            if Task.isCancelled || error is CancellationError { notice = "Sign-in cancelled. You can try again." }
+            else if networkError.domain == NSURLErrorDomain, networkError.code == NSURLErrorTimedOut {
+                notice = "Sign-in timed out. Check your internet connection and try again."
+            } else { notice = error.localizedDescription }
+        }
+    }
+    func cancelAuthentication() {
+        guard authenticating else { return }
+        authenticationID = UUID(); authenticating = false; busy = false
+        clearLocalSession()
+        notice = "Sign-in cancelled. Check your connection, then try again."
     }
     func refresh() async {
         guard !refreshing, let expectedSession = session else { return }
