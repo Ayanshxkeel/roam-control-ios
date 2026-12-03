@@ -68,6 +68,13 @@ extension MapSpoofView {
             }
             .buttonStyle(.bordered)
 
+            Button("Walking joystick", systemImage: "dot.circle.and.hand.point.up.left.fill") { joystickPresented = true }.buttonStyle(.bordered)
+            HStack {
+                Button("Flight simulation", systemImage: "airplane") { flightPresented = true }
+                Spacer()
+                Button("Emergency", systemImage: "sos.circle", role: .destructive) { emergencyPresented = true }
+            }.buttonStyle(.bordered)
+
             if model.simulatedCoordinate != nil {
                 cellularHandoffControl
 

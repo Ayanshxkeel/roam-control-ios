@@ -20,6 +20,7 @@ final class SimulationNotificationMonitor {
     private var refreshGeneration = UUID()
     private var pendingWatchdogIDs = Set<String>()
     private var alertsEnabled = false
+    private var lastWatchdog: ContinuousClock.Instant?
 
     private init() {}
 
@@ -52,6 +53,7 @@ final class SimulationNotificationMonitor {
 
     func setAlertsEnabled(_ enabled: Bool) {
         alertsEnabled = enabled
+        lastWatchdog = nil
         refreshGeneration = UUID()
 
         guard enabled else {
@@ -74,6 +76,9 @@ final class SimulationNotificationMonitor {
 
     func recordHeartbeat(for sessionID: UUID) {
         guard activeSessionID == sessionID, alertsEnabled else { return }
+        let now = ContinuousClock.now
+        if let lastWatchdog, now - lastWatchdog < .seconds(5) { return }
+        lastWatchdog = now
 
         let generation = UUID()
         refreshGeneration = generation
@@ -172,6 +177,14 @@ final class SimulationNotificationMonitor {
         }
 
         invalidateInMemorySession(clearMarker: true)
+        Task { [weak self] in
+            guard let self else { return }
+            let requests = await center.pendingNotificationRequests()
+            let stale = requests.map(\.identifier).filter {
+                $0.hasPrefix("app.waypoint.simulation-watchdog.") && !self.pendingWatchdogIDs.contains($0)
+            }
+            center.removePendingNotificationRequests(withIdentifiers: stale)
+        }
         return true
     }
 
@@ -182,7 +195,8 @@ final class SimulationNotificationMonitor {
     private func invalidateInMemorySession(clearMarker: Bool) {
         activeSessionID = nil
         refreshGeneration = UUID()
-        center.removeAllPendingNotificationRequests()
+        lastWatchdog = nil
+        center.removePendingNotificationRequests(withIdentifiers: Array(pendingWatchdogIDs))
         pendingWatchdogIDs.removeAll()
 
         if clearMarker {

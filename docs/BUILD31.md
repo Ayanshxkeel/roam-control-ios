@@ -1,0 +1,15 @@
+# Build 31: road preferences, simulated flights and manual emergency action
+
+Road planning now sends highway/toll avoidance preferences to Apple Maps and shows all returned alternatives with their route names, distance and duration. These are preferences, not guarantees; Apple decides which alternatives are available. Existing walking/cycling/driving playback is preserved.
+
+Flight simulation is available from the map's bottom controls. Enter airports, places or coordinates, preview the great-circle path on the underlying map, choose a duration, submit the owner-disclosed destination check-in and start. Playback updates the developer service every 0.1 seconds, supports pause, and holds the destination on arrival. It does not simulate altitude, airport procedures, actual airways, live flights or airline timetables. Keep the flight screen open while moving; dismissing it cancels active playback and requests restoration. Preview lookups are cancelled on dismissal. The server's accepted check-in kinds now include flight.
+
+Transit planning can open Apple Maps for the entered endpoints. Available schedules and transfers remain in Apple Maps; this button does not spoof a transit itinerary. Worldwide in-app bus, streetcar, subway and train playback requires a timetable routing provider account/API. No provider credentials have been configured, so that part is pending. No invented wait/transfer times are presented as real schedules.
+
+The manual Emergency screen saves one contact name/number locally. It can be opened from map controls, the route panel, flight planner or settings. Starting the action broadcasts cancellation to route/flight playback and requests real-location restoration. It plays a locally generated five-second tone, offers an I'm okay cancellation, then reveals a call button. iOS always requires dialing confirmation. The screen does not detect crashes, place unattended calls, guarantee sound audibility, guarantee GPS restoration, or act as an emergency-response service. Cancel does not restart spoofing. Closing the emergency screen cancels its alert. If GPS restoration fails, disconnect LocalDevVPN/restart and verify location independently. No test call is made during development.
+
+Community location sharing remains voluntary with explicit consent; the update does not auto-enroll users or expose nonparticipants.
+
+The setup guide now explains the “no longer available” signing error. Refresh/reinstall over the existing installation using the same Apple Account; this error occurs before app code executes and cannot be repaired by code or an account-server change.
+
+Validation: flight interpolation tests cover endpoints, finite points, identical coordinates, antipodes and dateline crossings. Account service tests cover the newly accepted flight report type and existing report authorization/idempotency/deletion. iPhone UI, audio volume, emergency cancellation races, GPS restoration and flight playback require hands-on device checks. Real crash detection is intentionally not implemented as an unvalidated sensor heuristic.

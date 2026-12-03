@@ -39,9 +39,16 @@ CREATE INDEX IF NOT EXISTS roam_message_recipient ON roam_messages(recipient_id,
 CREATE TABLE IF NOT EXISTS roam_safety_reports (
  id uuid PRIMARY KEY, account_id uuid REFERENCES roam_accounts(id) ON DELETE CASCADE,
  destination text NOT NULL CHECK(length(destination) BETWEEN 3 AND 1000),
- kind text NOT NULL CHECK(kind IN ('fixed','driving','walking','cycling')),
+ kind text NOT NULL CHECK(kind IN ('fixed','driving','walking','cycling','flight')),
  created_at timestamptz NOT NULL DEFAULT now()
 );
+DO $$ BEGIN
+ IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='roam_safety_reports'::regclass
+  AND conname='roam_safety_reports_kind_check' AND pg_get_constraintdef(oid) NOT LIKE '%flight%') THEN
+  ALTER TABLE roam_safety_reports DROP CONSTRAINT IF EXISTS roam_safety_reports_kind_check;
+  ALTER TABLE roam_safety_reports ADD CONSTRAINT roam_safety_reports_kind_check CHECK(kind IN ('fixed','driving','walking','cycling','flight'));
+ END IF;
+END $$;
 CREATE INDEX IF NOT EXISTS roam_safety_user ON roam_safety_reports(account_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS roam_limits (bucket text NOT NULL,window_id bigint NOT NULL,count int NOT NULL,PRIMARY KEY(bucket,window_id));
 `;
@@ -73,7 +80,8 @@ export function createHandler(db=pool){
   if(req.method!=='POST')return reply(405,{message:'Use POST.'});
   try{
    check(process.env.DATABASE_URL,'Accounts temporarily unavailable.',503);
-   const b=typeof req.body==='string'?JSON.parse(req.body):req.body;
+   let b;
+   try { b=typeof req.body==='string'?JSON.parse(req.body):req.body; } catch { return reply(400,{message:'Invalid JSON request.'}); }
    check(b && typeof b==='object'&&!Array.isArray(b),'Invalid request.');
    check(Buffer.byteLength(JSON.stringify(b))<=180000,'Request too large.',413);
    await init();
@@ -122,7 +130,7 @@ export function createHandler(db=pool){
    await limit((b.action==='inbox'?'inbox:':'session:')+digest(token),b.action==='inbox'?180:500);
    if(b.action==='signout'){await db.query('DELETE FROM roam_sessions WHERE digest=$1',[digest(token)]);return reply(200,{ok:true});}
    if(b.action==='inbox'){
-    const offset=Number(b.offset||0);check(Number.isSafeInteger(offset)&&offset>=0,'Invalid inbox offset.');
+    const offset=(b.offset===undefined?0:b.offset);check(Number.isSafeInteger(offset)&&offset>=0,'Invalid inbox offset.');
     if(session.account_id===null){
      const {rows:messages}=await db.query(`SELECT s.id,'Destination report from '||COALESCE(a.username,'Owner')||E'\\n'||s.destination||E'\\nFor: '||s.kind AS body,
        s.created_at,s.account_id AS subject_user_id,true AS is_safety_report
@@ -140,10 +148,10 @@ export function createHandler(db=pool){
     return reply(200,{profile,messages});
    }
    if(b.action==='safety-submit'){
-    check(typeof b.request_id==='string'&&/^[a-f0-9-]{36}$/i.test(b.request_id),'Invalid submission request.');
+    check(typeof b.request_id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.request_id),'Invalid submission request.');
     const destination=typeof b.destination==='string'?b.destination.trim():'';
     check(destination.length>=3&&destination.length<=1000,'Enter your actual destination (3–1,000 characters).');
-    check(['fixed','driving','walking','cycling'].includes(b.kind),'Choose a valid session type.');
+    check(['fixed','driving','walking','cycling','flight'].includes(b.kind),'Choose a valid session type.');
     await db.query('INSERT INTO roam_safety_reports(id,account_id,destination,kind) VALUES($1,$2,$3,$4) ON CONFLICT(id) DO NOTHING',[b.request_id,session.account_id,destination,b.kind]);
     const {rows:[report]}=await db.query('SELECT id,destination,kind,created_at FROM roam_safety_reports WHERE id=$1 AND account_id IS NOT DISTINCT FROM $2',[b.request_id,session.account_id]);
     check(report&&report.destination===destination&&report.kind===b.kind,'This request was already used. Start a new submission.',409);
@@ -190,7 +198,7 @@ export function createHandler(db=pool){
      const {rows:[member]}=await db.query('SELECT community_enabled,community_blocked FROM roam_accounts WHERE id=$1',[session.account_id]);
      check(member?.community_enabled&&!member.community_blocked,'Join the Community map to see other users.',403);
     }
-    const offset=Number(b.offset||0);check(Number.isSafeInteger(offset)&&offset>=0,'Invalid offset.');
+    const offset=(b.offset===undefined?0:b.offset);check(Number.isSafeInteger(offset)&&offset>=0,'Invalid offset.');
     const {rows:members}=await db.query(`SELECT id,username,profile_photo,'' AS email,'' AS tiktok,'' AS instagram,
       true AS share_location,false AS is_owner,round(latitude::numeric,2)::double precision AS latitude,
       round(longitude::numeric,2)::double precision AS longitude,is_spoofing,location_updated_at,last_seen,
@@ -201,18 +209,18 @@ export function createHandler(db=pool){
    }
    check(session.account_id===null,'Owner access required.',403);
    if(b.action==='owner-profile'){
-    check(typeof b.id==='string'&&/^[a-f0-9-]{36}$/i.test(b.id),'Invalid account.');
+    check(typeof b.id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.id),'Invalid account.');
     const {rows:[profile]}=await db.query('SELECT '+fields+' FROM roam_accounts WHERE id=$1',[b.id]);
     check(profile,'Account no longer available.',404);return reply(200,{profile});
    }
    if(b.action==='safety-history'){
-    check(typeof b.id==='string'&&/^[a-f0-9-]{36}$/i.test(b.id),'Invalid account.');
-    const offset=Number(b.offset||0);check(Number.isSafeInteger(offset)&&offset>=0,'Invalid offset.');
+    check(typeof b.id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.id),'Invalid account.');
+    const offset=(b.offset===undefined?0:b.offset);check(Number.isSafeInteger(offset)&&offset>=0,'Invalid offset.');
     const {rows:reports}=await db.query('SELECT id,destination,kind,created_at FROM roam_safety_reports WHERE account_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100 OFFSET $2',[b.id,offset]);
     return reply(200,{reports});
    }
    if(b.action==='community-remove'){
-    check(typeof b.id==='string'&&/^[a-f0-9-]{36}$/i.test(b.id)&&typeof b.blocked==='boolean','Invalid community member.');
+    check(typeof b.id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.id)&&typeof b.blocked==='boolean','Invalid community member.');
     const result=await db.query(`UPDATE roam_accounts SET community_blocked=$2,community_enabled=false,community_keep_for_owner=false,
       latitude=CASE WHEN share_location THEN latitude ELSE NULL END,longitude=CASE WHEN share_location THEN longitude ELSE NULL END,
       is_spoofing=CASE WHEN share_location THEN is_spoofing ELSE false END,
@@ -220,13 +228,13 @@ export function createHandler(db=pool){
     check(result.rowCount,'Account not found.',404);return reply(200,{ok:true});
    }
    if(b.action==='list'){
-    const offset=Number(b.offset||0);check(Number.isSafeInteger(offset)&&offset>=0,'Invalid offset.');
+    const offset=(b.offset===undefined?0:b.offset);check(Number.isSafeInteger(offset)&&offset>=0,'Invalid offset.');
     return reply(200,{members:(await db.query('SELECT '+fields+' FROM roam_accounts ORDER BY created_at DESC,id LIMIT 40 OFFSET $1',[offset])).rows});
    }
    if(b.action==='broadcast'){
     const body=typeof b.body==='string'?b.body.trim():'';
     check(body.length>0&&body.length<=2000,'Message must be 1–2000 characters.');
-    check(typeof b.request_id==='string'&&/^[a-f0-9-]{36}$/i.test(b.request_id),'Invalid message request.');
+    check(typeof b.request_id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.request_id),'Invalid message request.');
     await db.query(`
      WITH batch AS (
       INSERT INTO roam_broadcasts(id,body) VALUES($1,$2) ON CONFLICT(id) DO NOTHING RETURNING id
@@ -238,7 +246,7 @@ export function createHandler(db=pool){
     check(result.body===body,'This send request was already used for a different message.',409);
     return reply(200,{ok:true,sent_count:result.sent_count});
    }
-   check(typeof b.id==='string'&&/^[a-f0-9-]{36}$/i.test(b.id),'Invalid account.');
+   check(typeof b.id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.id),'Invalid account.');
    if(b.action==='delete'){
     const result=await db.query('DELETE FROM roam_accounts WHERE id=$1',[b.id]);check(result.rowCount,'Account not found.',404);
     return reply(200,{ok:true});

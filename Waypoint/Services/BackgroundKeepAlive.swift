@@ -4,7 +4,7 @@ import Foundation
 import UIKit
 
 @MainActor
-final class BackgroundKeepAlive: NSObject, CLLocationManagerDelegate {
+final class BackgroundKeepAlive: NSObject, @preconcurrency CLLocationManagerDelegate {
     static let shared = BackgroundKeepAlive()
 
     private let locationManager = CLLocationManager()

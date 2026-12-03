@@ -217,3 +217,16 @@ For example, a tester can preview a downtown drive, add a two-minute stop, and c
 The public beta is an unsigned iPhone IPA. Installation requires a signing tool such as iloader or SideStore, Developer Mode, LocalDevVPN, and a pairing record for your own iPhone. Follow the [guided setup](docs/SETUP.md), then verify a fixed pin and **Stop & Restore** before trying a route.
 
 Compatibility and background behavior can vary by iOS version and device. Scheduled departures while the phone is locked are unverified. Speed limits can be incomplete, and the driving profile does not use live traffic signal states.
+
+
+## If “Roam Control is no longer available” appears
+
+This is an iOS launch/signing error, commonly an expired free-account provisioning profile or a revoked certificate; the screenshot alone cannot identify which. It occurs before Roam Control or its account service runs. A free signing period generally lasts seven days. App code cannot extend it.
+
+1. Keep the app installed to preserve local data.
+2. On Wi-Fi, connect LocalDevVPN, open SideStore → My Apps, and refresh Roam Control if it is listed. Confirm the new expiry and try again.
+3. If SideStore is also expired or Roam Control is not listed, connect and unlock this iPhone on a computer, open iloader, and reinstall SideStore if needed. Use Import IPA to install the current Roam Control IPA over the existing app with the same Apple Account. Follow the [official recovery instructions](https://docs.sidestore.io/docs/troubleshooting).
+4. Recheck Settings → General → VPN & Device Management trust and Developer Mode. Never share a signed IPA or pairing record between different users; each person signs the public unsigned download for their own device.
+5. If it still fails, report iOS version, installer version and the exact installation error. “Not working” alone cannot distinguish signing, pairing, VPN, account or route failures. Do not publish passwords, verification codes or pairing files.
+
+Enable SideStore background refresh where supported, but check the expiry yourself; background refresh is not guaranteed. See the [SideStore FAQ](https://docs.sidestore.io/docs/faq).

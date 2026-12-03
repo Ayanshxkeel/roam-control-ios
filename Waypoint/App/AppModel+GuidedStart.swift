@@ -163,9 +163,8 @@ extension AppModel {
         resendTask = nil
 
         try await bridge.setLocation(coordinate)
-        try Task.checkCancellation()
 
-        guard cellularLaunchOperationID == operationID else {
+        guard !Task.isCancelled, cellularLaunchOperationID == operationID else {
             try? await bridge.clearLocation()
             throw CancellationError()
         }

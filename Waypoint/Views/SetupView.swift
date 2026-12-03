@@ -17,12 +17,15 @@ struct SetupView: View {
         UTType(filenameExtension: "mobiledevicepairing", conformingTo: .data)!,
         UTType(filenameExtension: "mobiledevicepair", conformingTo: .data)!,
         .propertyList,
-        .json,
         .data
     ]
 
     var body: some View {
         List {
+            Section("Safety & recovery") {
+                NavigationLink("Emergency contact & restore") { EmergencyContactView() }
+                Text("If iOS says Roam Control is no longer available, refresh its signing in SideStore, or reinstall the IPA over the existing app with the same Apple Account using iloader. Do not delete the app first. This launch error cannot be fixed from inside an expired app.").font(.caption).foregroundStyle(.secondary)
+            }
             if !favoritePinData.isEmpty {
                 Section("Saved location") {
                     TextField("Favorite name", text: $favoritePinName)

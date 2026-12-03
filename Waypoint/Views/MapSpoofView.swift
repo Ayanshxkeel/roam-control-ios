@@ -21,6 +21,7 @@ struct MapSpoofView: View {
     @StateObject var mapLocator = MapLocationLocator()
     @StateObject var placeSearch = PlaceSearchController()
     @AppStorage("mapAppearance") var mapAppearance = "Standard"
+    @AppStorage("preferredTravelMode") var preferredTravelMode = "Driving"
     @AppStorage("pinAppearance") var pinAppearance = "mappin.circle.fill"
     @State var drivingPOV = false
     @State var lastCameraPoint: CLLocationCoordinate2D?
@@ -43,6 +44,9 @@ struct MapSpoofView: View {
     @State var searchText = ""
     @State var isSearching = false
     @State var isRoutePlannerExpanded = false
+    @State var joystickPresented = false
+    @State var emergencyPresented = false
+    @State var flightPresented = false
     @State var safetyDestinationPresented = false
     @State var approvedSafetyDestination = false
     @State var pendingSpoofCoordinate: SelectedCoordinate?

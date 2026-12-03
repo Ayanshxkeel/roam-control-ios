@@ -5,6 +5,8 @@ import UserNotifications
 struct RoutePlannerView: View {
     @EnvironmentObject private var model: AppModel
     @EnvironmentObject private var accounts: AccountStore
+    @AppStorage("pinAppearance") private var pinAppearance = "mappin.circle.fill"
+    @AppStorage("preferredTravelMode") private var preferredTravelMode = "Driving"
     private enum SafetyAction { case route(reverse: Bool), hold(SelectedCoordinate) }
     @State private var pendingSafetyAction: SafetyAction?
     @State private var safetyPresented = false
@@ -28,6 +30,8 @@ struct RoutePlannerView: View {
         var speedOffset: Double?
         var customSpeed: Double?
         var pinned: Bool?
+        var avoidHighways: Bool?
+        var avoidTolls: Bool?
     }
 
     @AppStorage("interruptedRoute") private var interruptedData = Data()
@@ -39,6 +43,13 @@ struct RoutePlannerView: View {
     @State private var waitingUntil: Date?
     @State private var variants: [MKRoute] = []
     @State private var variantIndex = 0
+    @State private var avoidHighways = false
+    @State private var avoidTolls = false
+    @State private var emergencyPresented = false
+    @State private var openingTransit = false
+    @State private var previewID = UUID()
+    @State private var variantID = UUID()
+    @State private var transitID = UUID()
     @State private var lastAccepted: Date?
     @State private var savedWaitingChoice: WaitingLocation?
     @State private var stopEnabled = false
@@ -81,6 +92,8 @@ struct RoutePlannerView: View {
         speedOffset = saved.speedOffset ?? 0
         customPace = saved.customSpeed != nil
         speed = saved.customSpeed ?? 40
+        avoidHighways = saved.avoidHighways ?? false
+        avoidTolls = saved.avoidTolls ?? false
     }
     @StateObject private var search = PlaceSearchController()
     @FocusState private var field: Endpoint?
@@ -106,7 +119,8 @@ struct RoutePlannerView: View {
 
     private let showRoute: (MKPolyline?) -> Void
 
-    init(routeActivityChanged: @escaping (Bool) -> Void = { _ in }, defaultOrigin: SelectedCoordinate? = nil, defaultDestination: SelectedCoordinate, close: @escaping () -> Void, showPreviewPoint: @escaping (CLLocationCoordinate2D?) -> Void, showRoute: @escaping (MKPolyline?) -> Void) {
+    init(routeActivityChanged: @escaping (Bool) -> Void = { _ in }, defaultOrigin: SelectedCoordinate? = nil, defaultDestination: SelectedCoordinate, preferredMode: String = "Driving", close: @escaping () -> Void, showPreviewPoint: @escaping (CLLocationCoordinate2D?) -> Void, showRoute: @escaping (MKPolyline?) -> Void) {
+        _mode = State(initialValue: TravelMode(rawValue: preferredMode) ?? .driving)
         self.close = close
         self.routeActivityChanged = routeActivityChanged
         self.showRoute = showRoute
@@ -152,13 +166,15 @@ struct RoutePlannerView: View {
         let origin: String
         let destination: String
         let mode: TravelMode
+        let avoidHighways: Bool
+        let avoidTolls: Bool
     }
 
     private var key: PreviewKey {
         PreviewKey(
             origin: origin.trimmingCharacters(in: .whitespacesAndNewlines),
             destination: destination.trimmingCharacters(in: .whitespacesAndNewlines),
-            mode: mode
+            mode: mode, avoidHighways: avoidHighways, avoidTolls: avoidTolls
         )
     }
 
@@ -174,6 +190,7 @@ struct RoutePlannerView: View {
                     .accessibilityLabel(collapsed ? "Expand route panel" : "Collapse route panel")
             }
             .buttonStyle(.plain)
+            HStack { Spacer(); Button("Emergency", systemImage: "sos.circle", role: .destructive) { emergencyPresented = true }.font(.caption).padding(.horizontal) }
             if collapsed { compactStats }
             Form {
             if deviceTask == nil, let saved = interrupted {
@@ -230,8 +247,23 @@ struct RoutePlannerView: View {
                         }
                     }
                 }
+                Button(openingTransit ? "Opening transit…" : "Bus / streetcar / subway / train schedules", systemImage: "tram.fill") { openTransit() }
+                    .disabled(openingTransit || deviceTask != nil || origin.isEmpty || destination.isEmpty)
+                Text("Transit opens Apple Maps for available services, waits and transfers. It does not start transit spoofing; worldwide in-app timetable playback needs a routing provider.").font(.caption).foregroundStyle(.secondary)
                 Picker("Travel mode", selection: $mode) {
                     ForEach(TravelMode.allCases) { Text($0.rawValue).tag($0) }
+                }.disabled(deviceTask != nil)
+                .onChange(of: mode) { _, selected in
+                    preferredTravelMode = selected.rawValue
+                    if let symbol = TravelPin.symbol(for: selected.rawValue) { pinAppearance = symbol }
+                }
+                .onChange(of: preferredTravelMode) { _, selected in
+                    if deviceTask == nil, let next = TravelMode(rawValue: selected) { mode = next }
+                }
+                if mode == .driving {
+                    Toggle("Prefer streets · avoid highways", isOn: $avoidHighways).disabled(deviceTask != nil)
+                    Toggle("Avoid toll roads", isOn: $avoidTolls).disabled(deviceTask != nil)
+                    Text("Preferences are sent to Apple Maps. Available alternatives depend on the area; avoiding a road is not guaranteed.").font(.caption).foregroundStyle(.secondary)
                 }
                 Button(isLoading ? "Loading route…" : "Preview route") {
                     field = nil
@@ -308,19 +340,22 @@ struct RoutePlannerView: View {
                     Picker("Route alternative", selection: $variantIndex) {
                         ForEach(variants.indices, id: \.self) { index in
                             let option = variants[index]
-                            Text("\(index + 1) · \(Int(option.distance / 1000)) km · \(Int(option.expectedTravelTime / 60)) min").tag(index)
+                            Text("\(option.name.isEmpty ? "Route \(index + 1)" : option.name) · \(option.distance / 1000, specifier: "%.1f") km · \(Int(option.expectedTravelTime / 60)) min").tag(index)
                         }
                     }
                     .disabled(isLoading)
                     .onChange(of: variantIndex) { _, index in
                         guard variants.indices.contains(index) else { return }
                         let option = variants[index]
+                        let requestKey = key
+                        let operation = UUID(); variantID = operation
                         route = nil
                         isLoading = true
                         Task {
                             let road = mode == .driving ? await DrivingRoad.load(option.polyline) : nil
+                            guard variantID == operation, requestKey == key else { return }
                             isLoading = false
-                            guard variants.indices.contains(index), variants[index] === option else { return }
+                            guard variantIndex == index, variants.indices.contains(index), variants[index] === option else { return }
                             drivingRoad = road
                             route = option
                             showRoute(option.polyline)
@@ -409,6 +444,7 @@ struct RoutePlannerView: View {
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 28))
         .clipShape(RoundedRectangle(cornerRadius: 28))
         .padding(.horizontal, 8)
+        .sheet(isPresented: $emergencyPresented) { EmergencyContactView().environmentObject(model) }
         .sheet(isPresented: $safetyPresented, onDismiss: runApprovedSafetyAction) {
             SafetyDestinationView(kind: safetyKind) { safetyApproved = true }.environmentObject(accounts)
         }
@@ -427,18 +463,24 @@ struct RoutePlannerView: View {
         } message: {
             Text("Choose the location your iPhone reports until the scheduled route starts.")
         }
+        .onReceive(NotificationCenter.default.publisher(for: Notification.Name("RoamEmergencyStop"))) { _ in
+            stopRequested = false; deviceTask?.cancel(); waitingUntil = nil
+        }
         .onChange(of: searchQuery) { _, query in search.update(query: query, region: region) }
         .onChange(of: deviceTask != nil) { _, active in routeActivityChanged(active) }
         .onChange(of: route != nil) { _, ready in
             if ready { collapsed = true }
         }
         .onDisappear {
+            previewID = UUID(); variantID = UUID(); transitID = UUID()
             routeActivityChanged(false)
             deviceTask?.cancel()
             showRoute(nil)
             showPreviewPoint(nil)
         }
         .onChange(of: key) { _, _ in
+            previewID = UUID(); variantID = UUID(); transitID = UUID()
+            isLoading = false; openingTransit = false; drivingRoad = nil
             deviceTask?.cancel()
             route = nil
             variants = []
@@ -494,7 +536,7 @@ struct RoutePlannerView: View {
         pendingSafetyAction = .route(reverse: reverse); safetyApproved = false; safetyPresented = true
     }
     private func runApprovedSafetyAction() {
-        guard safetyApproved, let action = pendingSafetyAction else { pendingSafetyAction = nil; return }
+        guard accounts.profile != nil, safetyApproved, let action = pendingSafetyAction else { pendingSafetyAction = nil; return }
         safetyApproved = false; pendingSafetyAction = nil
         switch action {
         case .hold(let point):
@@ -517,9 +559,14 @@ struct RoutePlannerView: View {
         let start = max(Date(), departure)
         let profile = mode == .driving ? drivingRoad?.profile(offset: speedOffset, reversed: reversed) : nil
         let duration = profile?.duration ?? (customPace ? route.distance / (speed / 3.6) : route.expectedTravelTime)
-        guard duration.isFinite, duration > 0 else { return }
+        guard duration.isFinite, duration > 0 else {
+            errorMessage = "This route has no usable travel duration. Preview another route or check your speed settings."
+            return
+        }
         let displayPoints = (0..<route.polyline.pointCount).map { route.polyline.points()[$0].coordinate }
         showRoute(MKPolyline(coordinates: reversed ? Array(displayPoints.reversed()) : displayPoints, count: displayPoints.count))
+        preferredTravelMode = mode.rawValue
+        if let symbol = TravelPin.symbol(for: mode.rawValue) { pinAppearance = symbol }
         stopRequested = false
         arrived = false
         paused = false
@@ -532,6 +579,7 @@ struct RoutePlannerView: View {
         var saved = SavedRoute(origin: reversed ? destination : source, destination: reversed ? source : destination,
                                mode: mode.rawValue, departure: start, waitingLocation: waitingLocation,
                                speedOffset: speedOffset, customSpeed: customPace ? speed : nil)
+        saved.avoidHighways = avoidHighways; saved.avoidTolls = avoidTolls
         interruptedData = (try? JSONEncoder().encode(saved)) ?? Data()
         waitingUntil = start > Date() ? start : nil
         if let waitingUntil {
@@ -675,7 +723,7 @@ struct RoutePlannerView: View {
                 deviceStatus = "Route stopped"
             }
             if let ownedSession, model.simulationSessionID == ownedSession {
-                await model.stopSimulation()
+                await model.stopSimulation(expectedSession: ownedSession)
             }
             if Task.isCancelled { interruptedData = Data() }
         }
@@ -725,9 +773,26 @@ struct RoutePlannerView: View {
         return result
     }
 
+    private func openTransit() {
+        openingTransit = true
+        let input = key
+        let operation = UUID(); transitID = operation
+        Task { @MainActor in
+            defer { if transitID == operation { openingTransit = false } }
+            do {
+                async let start = find(input.origin)
+                async let end = find(input.destination)
+                let items = try await [start, end]
+                guard transitID == operation, input == key else { return }
+                MKMapItem.openMaps(with: items, launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeTransit])
+            } catch { if transitID == operation { errorMessage = "Couldn’t open transit directions: " + error.localizedDescription } }
+        }
+    }
+
     @MainActor
     private func preview(_ input: PreviewKey) async {
-        defer { isLoading = false }
+        let operation = UUID(); previewID = operation; variantID = UUID()
+        defer { if previewID == operation { isLoading = false } }
         errorMessage = nil
         do {
             async let start = find(input.origin)
@@ -737,20 +802,24 @@ struct RoutePlannerView: View {
             request.destination = try await end
             request.transportType = input.mode.transport
             request.requestsAlternateRoutes = true
+            if input.mode == .driving {
+                request.highwayPreference = input.avoidHighways ? .avoid : .any
+                request.tollPreference = input.avoidTolls ? .avoid : .any
+            }
             let options = try await MKDirections(request: request).calculate().routes
             guard let result = options.first else {
                 throw URLError(.resourceUnavailable)
             }
-            guard input == key else { return }
+            guard previewID == operation, input == key else { return }
             let road = input.mode == .driving ? await DrivingRoad.load(result.polyline) : nil
-            guard input == key else { return }
+            guard previewID == operation, input == key else { return }
             drivingRoad = road
             variantIndex = 0
-            variants = Array(options.prefix(3))
+            variants = options
             route = result
             showRoute(result.polyline)
         } catch {
-            guard input == key else { return }
+            guard previewID == operation, input == key else { return }
             errorMessage = "Couldn’t load directions. Check the addresses and try again."
         }
     }

@@ -17,19 +17,21 @@ enum PairingFileStore {
             if didAccess { sourceURL.stopAccessingSecurityScopedResource() }
         }
 
+        let size = try sourceURL.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+        guard size > 0, size <= 2_000_000 else { throw PairingFileError.invalidPayload }
         let data = try Data(contentsOf: sourceURL)
         try replace(with: data)
     }
 
     static func importBase64(_ encoded: String) throws {
-        guard let data = Data(base64Encoded: encoded), !data.isEmpty else {
+        guard encoded.utf8.count <= 2_700_000, let data = Data(base64Encoded: encoded), !data.isEmpty else {
             throw PairingFileError.invalidPayload
         }
         try replace(with: data)
     }
 
     static func replace(with data: Data) throws {
-        guard !data.isEmpty else { throw PairingFileError.invalidPayload }
+        guard PairingPayload.isValid(data) else { throw PairingFileError.invalidPayload }
 
         let manager = FileManager.default
         try manager.createDirectory(
@@ -56,6 +58,6 @@ enum PairingFileError: LocalizedError {
     case invalidPayload
 
     var errorDescription: String? {
-        "The pairing record is empty or invalid."
+        "Choose a non-empty XML or binary pairing plist for this iPhone (under 2 MB). The selected file is not a valid pairing document."
     }
 }

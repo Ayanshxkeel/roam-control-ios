@@ -6,7 +6,7 @@ final class DeviceBridge: @unchecked Sendable {
     static let localDevVPNAddress = "10.7.0.1"
     static let remotePairingPort: UInt16 = 49_152
 
-    private let queue = DispatchQueue(label: "app.waypoint.device-bridge", qos: .userInitiated)
+    private let executor = DeviceOperationQueue()
 
     private var adapter: OpaquePointer?
     private var handshake: OpaquePointer?
@@ -39,7 +39,7 @@ final class DeviceBridge: @unchecked Sendable {
     }
 
     func setLocation(_ coordinate: SelectedCoordinate) async throws {
-        try await perform {
+        try await perform(cancellationAware: true) {
             guard coordinate.isValid else { throw DeviceBridgeError.invalidCoordinate }
             try self.requireTunnel()
             try self.ensureLocationClient()
@@ -80,31 +80,16 @@ final class DeviceBridge: @unchecked Sendable {
     }
 
     func disconnect() async {
-        await withCheckedContinuation { continuation in
-            queue.async {
-                self.cleanupAll()
-                continuation.resume()
-            }
-        }
+        _ = try? await executor.perform { self.cleanupAll() }
     }
 
-    /// Waits until every previously submitted bridge operation has finished.
-    /// The cellular handoff uses this fence before changing network state so a
-    /// periodic location write cannot collide with the transition.
+    /// Fence previously submitted native work before network changes.
     func waitUntilIdle() async {
-        await withCheckedContinuation { continuation in
-            queue.async {
-                continuation.resume()
-            }
-        }
+        _ = try? await executor.perform { }
     }
 
-    private func perform<T: Sendable>(_ operation: @escaping @Sendable () throws -> T) async throws -> T {
-        try await withCheckedThrowingContinuation { continuation in
-            queue.async {
-                continuation.resume(with: Result(catching: operation))
-            }
-        }
+    private func perform<T: Sendable>(cancellationAware: Bool = false, _ operation: @escaping @Sendable () throws -> T) async throws -> T {
+        try await executor.perform(cancellationAware: cancellationAware, operation)
     }
 
     private func connectSynchronously(pairingPath: String) throws {

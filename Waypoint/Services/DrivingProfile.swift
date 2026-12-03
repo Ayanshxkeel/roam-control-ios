@@ -105,8 +105,14 @@ struct DrivingProfile {
 
     private let legs: [Leg]
     let duration: Double
+    private let endTimes: [Double]
 
     init(points: [MKMapPoint], caps: [Double], offset: Double) {
+        guard points.count >= 2, caps.count == points.count - 1, offset.isFinite,
+              caps.allSatisfy({ $0.isFinite && $0 > 0 }),
+              points.allSatisfy({ $0.x.isFinite && $0.y.isFinite && CLLocationCoordinate2DIsValid($0.coordinate) }) else {
+            legs = []; duration = 0; endTimes = []; return
+        }
         // Sample long straight edges so a small cruising variation changes both pace and position.
         var sampled = [points[0]]
         var segmentCaps: [Double] = []
@@ -123,7 +129,7 @@ struct DrivingProfile {
                     let midpoint = distanceAlong + (Double(piece) - 0.5) * length / Double(pieces)
                     let variation = 1.5 * (1 + sin(midpoint / 28)) / 3.6
                     baselineLimits.append(caps[i] * 3.6 - offset)
-                    segmentCaps.append(max(1, caps[i] - variation))
+                    segmentCaps.append(min(caps[i], max(0.1, caps[i] - variation)))
                     sampled.append(MKMapPoint(x: start.x + (end.x - start.x) * ratio,
                                               y: start.y + (end.y - start.y) * ratio))
                 }
@@ -158,13 +164,22 @@ struct DrivingProfile {
             let cruise = max(0, distance - accelerate * (initial + peak) / 2 - brake * (peak + final) / 2) / peak
             return Leg(start: points[i], end: points[i + 1], distance: distance, baselineLimit: baselineLimits[i], initial: initial, peak: peak, final: final, accelerate: accelerate, cruise: cruise, brake: brake)
         }
-        duration = legs.reduce(0) { $0 + $1.duration }
+        var total = 0.0
+        endTimes = legs.map { total += $0.duration; return total }
+        duration = total
     }
 
     func position(at seconds: Double) -> (CLLocationCoordinate2D, Double, Double)? {
-        var time = max(0, seconds)
-        for leg in legs {
-            if time >= leg.duration { time -= leg.duration; continue }
+        guard seconds.isFinite else { return nil }
+        var lower = 0, upper = endTimes.count
+        let elapsed = max(0, seconds)
+        while lower < upper {
+            let middle = (lower + upper) / 2
+            if endTimes[middle] <= elapsed { lower = middle + 1 } else { upper = middle }
+        }
+        if legs.indices.contains(lower) {
+            let leg = legs[lower]
+            let time = elapsed - (lower == 0 ? 0 : endTimes[lower - 1])
             let speed: Double
             let distance: Double
             if time < leg.accelerate {

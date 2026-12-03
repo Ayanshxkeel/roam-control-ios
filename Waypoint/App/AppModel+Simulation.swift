@@ -3,7 +3,9 @@ import UIKit
 
 extension AppModel {
     func startSimulation(at coordinate: SelectedCoordinate) async {
+        let generation = simulationGeneration
         guard cellularLaunchOperationID == nil else { return }
+        guard !Task.isCancelled else { return }
         guard coordinate.isValid else {
             presentError(title: "Invalid Location", message: "Choose a valid point on the map.")
             return
@@ -12,6 +14,7 @@ extension AppModel {
         if !isReady {
             await prepareDevice()
         }
+        guard !Task.isCancelled, generation == simulationGeneration else { return }
         guard isReady else {
             isSetupPresented = true
             return
@@ -39,6 +42,14 @@ extension AppModel {
 
         do {
             try await bridge.setLocation(coordinate)
+            guard !Task.isCancelled, generation == simulationGeneration else {
+                try await bridge.clearLocation()
+                if let previousSessionID { SimulationNotificationMonitor.shared.endSession(previousSessionID) }
+                simulationSessionID = nil; simulatedCoordinate = nil
+                BackgroundKeepAlive.shared.stop(); UIApplication.shared.isIdleTimerDisabled = false
+                isChangingSimulation = false
+                return
+            }
 
             if let previousSessionID {
                 SimulationNotificationMonitor.shared.endSession(previousSessionID)
@@ -63,6 +74,14 @@ extension AppModel {
             }
             beginResendLoop(for: sessionID)
             publishSimulationEvent(previousCoordinate == nil ? .started : .moved, coordinate: coordinate)
+        } catch is CancellationError {
+            simulationSessionID = previousSessionID; simulatedCoordinate = previousCoordinate
+            if generation != simulationGeneration {
+                isChangingSimulation = false
+                await stopSimulation(expectedSession: previousSessionID)
+                return
+            }
+            if let previousSessionID { beginResendLoop(for: previousSessionID) }
         } catch {
             if previousCoordinate != nil, let previousSessionID {
                 simulationConnectionFailed(
@@ -91,15 +110,26 @@ extension AppModel {
             simulatedCoordinate = coordinate
             SimulationNotificationMonitor.shared.recordHeartbeat(for: session)
             return true
+        } catch is CancellationError {
+            return false // Playback cleanup will hold or restore the still-valid session.
         } catch {
             simulationConnectionFailed(error, notificationSessionID: session)
             return false
         }
     }
 
-    func stopSimulation() async {
+    func stopSimulation(expectedSession: UUID? = nil) async {
+        if let expectedSession, simulationSessionID != expectedSession { return }
         guard cellularLaunchOperationID == nil else { return }
-        guard !isChangingSimulation else { return }
+        simulationGeneration = UUID()
+        let stoppingAlready = isStoppingSimulation
+        let idle = await SimulationStopGate.waitUntilIdle { self.isChangingSimulation || self.isStoppingSimulation }
+        guard idle else {
+            presentError(title: "Restore Is Still Waiting", message: "A device operation did not finish. Disconnect LocalDevVPN or restart the phone, then verify your real location in Maps.")
+            return
+        }
+        guard !stoppingAlready, !isStoppingSimulation, cellularLaunchOperationID == nil else { return }
+        if let expectedSession, simulationSessionID != expectedSession { return }
 
         cancelCellularHandoffWork(resetState: true)
         let sessionID = simulationSessionID

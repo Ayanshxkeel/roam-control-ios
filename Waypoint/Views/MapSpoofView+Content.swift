@@ -70,7 +70,7 @@ extension MapSpoofView {
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if isRoutePlannerExpanded {
-                RoutePlannerView(routeActivityChanged: { routeIsActive = $0 }, defaultOrigin: model.simulatedCoordinate, defaultDestination: selection, close: {
+                RoutePlannerView(routeActivityChanged: { routeIsActive = $0 }, defaultOrigin: model.simulatedCoordinate, defaultDestination: selection, preferredMode: preferredTravelMode, close: {
                     isRoutePlannerExpanded = false
                     routePreviewPoint = nil
                 }, showPreviewPoint: { routePreviewPoint = $0 }, showRoute: { line in
@@ -83,6 +83,9 @@ extension MapSpoofView {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .sheet(isPresented: $joystickPresented) { WalkingJoystickView(selected: selection).environmentObject(model).environmentObject(accounts) }
+        .sheet(isPresented: $emergencyPresented) { EmergencyContactView().environmentObject(model) }
+        .sheet(isPresented: $flightPresented) { FlightPlannerView(origin: model.simulatedCoordinate, destination: selection, showRoute: { plannedRouteLine = $0 }).environmentObject(model).environmentObject(accounts) }
         .sheet(isPresented: $safetyDestinationPresented, onDismiss: startApprovedSpoof) {
             SafetyDestinationView(kind: "fixed") { approvedSafetyDestination = true }.environmentObject(accounts)
         }
@@ -106,7 +109,7 @@ extension MapSpoofView {
         }
         .sheet(isPresented: $mapOptionsPresented, onDismiss: applyMapAction) {
             MapOptionsView(mapAppearance: $mapAppearance, pinAppearance: $pinAppearance, drivingPOV: $drivingPOV,
-                           canLookAroundCurrent: model.simulatedCoordinate != nil) { action in
+                           canLookAroundCurrent: model.simulatedCoordinate != nil, canChangeTravelMode: !routeIsActive && !model.isChangingSimulation && !model.isCellularLaunchRunning) { action in
                 pendingMapAction = action
                 mapOptionsPresented = false
             }.presentationDetents([.medium, .large])
@@ -138,7 +141,7 @@ extension MapSpoofView {
     }
 
     private func startApprovedSpoof() {
-        guard approvedSafetyDestination, let point = pendingSpoofCoordinate else { pendingSpoofCoordinate = nil; return }
+        guard accounts.profile != nil, approvedSafetyDestination, let point = pendingSpoofCoordinate else { pendingSpoofCoordinate = nil; return }
         approvedSafetyDestination = false; pendingSpoofCoordinate = nil
         if model.simulatedCoordinate != nil { Task { await model.startSimulation(at: point) } }
         else { model.beginAdaptiveLaunch(at: point) }
@@ -226,6 +229,17 @@ extension MapSpoofView {
         guard let action = pendingMapAction else { return }
         pendingMapAction = nil
         switch action {
+        case .travel(let symbol):
+            guard !routeIsActive, let mode = TravelPin.mode(for: symbol) else { return }
+            preferredTravelMode = mode
+            if mode == "Flight" {
+                isRoutePlannerExpanded = false; flightPresented = true
+            } else if mode == "Transit" {
+                isRoutePlannerExpanded = false
+                let start = model.simulatedCoordinate.map { MKMapItem(placemark: MKPlacemark(coordinate: $0.coreLocationCoordinate)) } ?? MKMapItem.forCurrentLocation()
+                let end = MKMapItem(placemark: MKPlacemark(coordinate: selection.coreLocationCoordinate))
+                MKMapItem.openMaps(with: [start, end], launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeTransit])
+            } else { isRoutePlannerExpanded = true }
         case .selectedLookAround:
             lookAroundFollowsCurrent = false; lookAroundPin = selection; lookAroundPresented = true
         case .currentLookAround:

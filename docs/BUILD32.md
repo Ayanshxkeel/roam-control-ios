@@ -1,0 +1,12 @@
+# Build 32: regression review and fixes
+
+This build includes the Build 31 feature work and fixes found during review:
+
+- Stop/restore no longer silently returns when a location write is in flight. Cleanup waits briefly for device operations, even if its playback task has already been cancelled. A stalled operation produces a recovery message rather than claiming restoration. Session-specific cleanup checks ownership again after waiting, so an old playback task cannot stop a newer session.
+- Cancelled flight starts stop their newly created session, and a failed flight start cannot claim a pre-existing spoof session. Preparation checks cancellation before setting a location. Returning to the flight screen does not reset manually entered endpoints. Old preview lookups cannot change a newer preview or update the map after dismissal.
+- Route preview, alternative selection and transit handoff responses are invalidated when inputs change or the planner closes. Older requests cannot replace current selections or show stale errors. Highway/toll settings are locked during playback and persisted before the initial interrupted-route record is saved; older route records still load with default preferences.
+- Emergency sound begins after the restore operation has completed/returned, avoiding background-keepalive teardown deactivating its audio. Cancelling during restoration suppresses the subsequent tone without undoing the restore request. Dismissing an unused emergency screen does not deactivate an unrelated audio session. Audio errors remain visible, and playback failure is reported.
+
+Validation passed: account-service PostgreSQL suite; Swift offline account/consent/session regression checks; route geometry; flight geometry (including dateline and antipodes); stop waiting under task cancellation and timeouts; PCM alert duration/header/amplitude validation; unsigned iPhone Release build. No real contact was called and no emergency service was contacted.
+
+These are code, compilation and deterministic test results, not a real-device certification. GPS restoration, actual sound output/volume, gestures/modal presentation, cellular handoff and sustained route/flight playback still need hands-on iPhone testing. The emergency action remains manual and cannot guarantee crash detection, automatic calls, GPS restoration or audibility. Worldwide in-app transit playback still requires a routing provider. Community sharing remains opt-in.

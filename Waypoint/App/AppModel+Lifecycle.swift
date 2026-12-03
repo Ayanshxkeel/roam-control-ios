@@ -134,12 +134,14 @@ extension AppModel {
         }
         guard cellularLaunchOperationID == nil else { return }
         guard !cellularHandoffState.pausesLocationWrites else { return }
-        guard let coordinate = simulatedCoordinate,
+        guard simulatedCoordinate != nil,
               let sessionID = simulationSessionID else { return }
 
         Task {
+            guard simulationSessionID == sessionID, !isChangingSimulation,
+                  let latest = simulatedCoordinate else { return }
             do {
-                try await bridge.setLocation(coordinate)
+                try await bridge.setLocation(latest)
                 guard simulationSessionID == sessionID else { return }
                 SimulationNotificationMonitor.shared.recordHeartbeat(for: sessionID)
             } catch {

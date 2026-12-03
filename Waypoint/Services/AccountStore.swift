@@ -86,6 +86,7 @@ private struct AccountSession: Codable {
     private var session: AccountSession?
     private var refreshing = false
     private var profileRevision = 0
+    private var sessionRevision = UUID()
     @Published var presenceRequestID = UUID()
     @Published var communityLoading = false
     @Published var communityError = ""
@@ -110,6 +111,8 @@ private struct AccountSession: Codable {
     }
     private func request(_ action: String, body: [String: Any] = [:], authenticated: Bool = true) async throws -> Reply {
         guard configured, let url = URL(string: base) else { throw failure("Online accounts are awaiting server setup.") }
+        let revision = sessionRevision
+        if authenticated, session == nil { throw failure("Please sign in.") }
         var req = URLRequest(url: url)
         req.httpMethod = "POST"
         req.timeoutInterval = 25
@@ -119,6 +122,7 @@ private struct AccountSession: Codable {
         payload["action"] = action
         req.httpBody = try JSONSerialization.data(withJSONObject: payload)
         let (data, response) = try await transport.data(for: req)
+        guard !authenticated || revision == sessionRevision else { throw CancellationError() }
         guard let response = response as? HTTPURLResponse else { throw failure("Could not reach the account server.") }
         guard (200..<300).contains(response.statusCode) else {
             let error = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
@@ -147,6 +151,7 @@ private struct AccountSession: Codable {
         var item: CFTypeRef?
         guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess, let data = item as? Data,
               let saved = try? JSONDecoder().decode(AccountSession.self, from: data) else { return }
+        sessionRevision = UUID()
         session = saved
         profile = saved.cachedProfile
         messages = saved.cachedMessages ?? []
@@ -159,6 +164,7 @@ private struct AccountSession: Codable {
         busy = true; notice = ""
         defer { busy = false }
         do {
+            clearLocalSession()
             remember = stay
             var body: [String: Any] = ["email": email.trimmingCharacters(in: .whitespacesAndNewlines), "password": password, "username": username, "tiktok": tiktok, "instagram": instagram]
             body["referral_source"] = referralSource
@@ -170,10 +176,11 @@ private struct AccountSession: Codable {
             guard let token = reply.token, let member = reply.profile else { throw failure("Could not sign in. Please try again.") }
             session = AccountSession(access_token: token, refresh_token: token, cachedProfile: member)
             profile = member
+            messages = []; members = []; communityMembers = []
             loadReadState()
             dismissedMessageIDs = []
             try save()
-        } catch { notice = error.localizedDescription; profile = nil }
+        } catch { clearLocalSession(); notice = error.localizedDescription }
     }
     func refresh() async {
         guard !refreshing, let expectedSession = session else { return }
@@ -200,27 +207,47 @@ private struct AccountSession: Codable {
             guard session?.access_token == expectedSession.access_token, revision == profileRevision else { return }
             let error = error as NSError
             if error.domain == "AccountHTTP", error.code == 401 || error.code == 403 {
-                session = nil; profile = nil; messages = []; members = []; try? save()
+                clearLocalSession()
                 notice = error.localizedDescription
             } else {
                 notice = "Offline or server unavailable. Your saved login is retained; account updates will retry when connected."
             }
         }
     }
+    private func clearLocalSession() {
+        sessionRevision = UUID(); profileRevision += 1
+        session = nil; profile = nil; members = []; messages = []; communityMembers = []
+        readMessageIDs = []; dismissedMessageIDs = []
+        locationSharingPaused = false; communitySharingPaused = false
+        inboxError = ""; communityError = ""; sharingStatus = "Location sharing is off"
+        try? save()
+    }
     func signOut() async {
-        await presence(active: false, spoof: nil, reported: nil)
-        if session != nil { _ = try? await request("signout") }
-        session = nil; profile = nil; members = []; messages = []; try? save()
+        let token = session?.access_token
+        clearLocalSession()
+        guard let token, let url = URL(string: base) else { return }
+        // Revoke the captured token without allowing responses to restore local account state.
+        for action in ["presence", "signout"] {
+            var request = URLRequest(url: url)
+            request.httpMethod = "POST"; request.timeoutInterval = 10
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
+            request.httpBody = try? JSONSerialization.data(withJSONObject: ["action": action, "active": false])
+            _ = try? await transport.data(for: request)
+        }
     }
     func loadMembers() async {
         guard profile?.is_owner == true else { return }
+        let revision = sessionRevision
         do {
             var all: [MemberProfile] = []
             while true {
+                guard revision == sessionRevision else { return }
                 let page = try await request("list", body: ["offset": all.count]).members ?? []
                 all.append(contentsOf: page)
                 if page.count < 40 { break }
             }
+            guard revision == sessionRevision else { return }
             members = all
         } catch { notice = error.localizedDescription }
     }
@@ -306,19 +333,22 @@ private struct AccountSession: Codable {
     func loadCommunity() async {
         guard !communityLoading else { return }
         guard canUseCommunity else { communityMembers = []; return }
+        let revision = sessionRevision, privacyRevision = profileRevision
         communityLoading = true
         defer { communityLoading = false }
         do {
             var all: [MemberProfile] = []
             while true {
+                guard revision == sessionRevision, privacyRevision == profileRevision else { return }
                 let page = try await request("community-list", body: ["offset": all.count]).members ?? []
                 all += page
                 if page.count < 40 { break }
             }
-            guard canUseCommunity else { return }
+            guard canUseCommunity, revision == sessionRevision, privacyRevision == profileRevision else { return }
             communityMembers = all
             communityError = ""
         } catch {
+            guard revision == sessionRevision, privacyRevision == profileRevision else { return }
             communityMembers = []; communityError = error.localizedDescription; notice = error.localizedDescription
             if (error as NSError).code == 403 { await refresh() }
         }
@@ -363,8 +393,10 @@ private struct AccountSession: Codable {
         return member
     }
     func safetyHistory(for id: UUID) async throws -> [SafetyReport] {
+        let revision = sessionRevision
         var all: [SafetyReport] = []
         while true {
+            guard revision == sessionRevision else { throw CancellationError() }
             let page = try await request("safety-history", body: ["id": id.uuidString, "offset": all.count]).reports ?? []
             all += page
             if page.count < 100 { return all }

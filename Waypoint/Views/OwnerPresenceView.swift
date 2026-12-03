@@ -28,8 +28,8 @@ struct ProfileAvatar: View {
     var size: CGFloat = 44
     var body: some View {
         Group {
-            if let photo, let data = Data(base64Encoded: photo), let image = UIImage(data: data) {
-                Image(uiImage: image).resizable().scaledToFill()
+            if let photo, photo.utf8.count <= 80000, let data = Data(base64Encoded: photo), let decoded = ImageThumbnail.make(data) {
+                Image(uiImage: UIImage(cgImage: decoded)).resizable().scaledToFill()
             } else { Image(systemName: "person.crop.circle.fill").resizable().scaledToFit().foregroundStyle(.secondary) }
         }.frame(width: size, height: size).clipShape(Circle())
     }

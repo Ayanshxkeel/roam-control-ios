@@ -34,6 +34,14 @@ struct AccountGate: View {
                 do { try await Task.sleep(for: .seconds(10)) } catch { return }
             }
         }
+        .onChange(of: accounts.profile?.id) { old, new in
+            guard old != nil, old != new else { return }
+            tracker.setEnabled(false)
+            NotificationCenter.default.post(name: Notification.Name("RoamEmergencyStop"), object: nil)
+            model.simulationGeneration = UUID()
+            model.closeCellularLaunch()
+            Task { await model.stopSimulation() }
+        }
         .onChange(of: accounts.canShareLocation) { _, allowed in tracker.setEnabled(allowed && phase == .active) }
         .onReceive(tracker.$coordinate) { point in
             guard let point, phase == .active, accounts.canShareLocation, model.simulatedCoordinate == nil,

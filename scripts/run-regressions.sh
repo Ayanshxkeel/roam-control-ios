@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+root_dir="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$root_dir"
+regression_tmp="$(mktemp -d "${TMPDIR:-/tmp}/roam-regressions.XXXXXX")"
+trap 'rm -rf "$regression_tmp"' EXIT
+compile_run() {
+  local suite="$1"
+  shift
+  xcrun swiftc -parse-as-library "$@" -o "$regression_tmp/$suite"
+  "$regression_tmp/$suite"
+}
+compile_run accounts Waypoint/Models/SelectedCoordinate.swift Waypoint/Services/AccountStore.swift tests/AccountOfflineTests.swift
+compile_run queue Waypoint/Services/QueuedWorkToken.swift Waypoint/Services/DeviceOperationQueue.swift tests/DeviceOperationQueueTests.swift
+compile_run driving Waypoint/Services/DrivingProfile.swift tests/DrivingProfileTests.swift
+compile_run tone Waypoint/Services/EmergencyTone.swift tests/EmergencyToneTests.swift
+compile_run flight Waypoint/Services/FlightPath.swift tests/FlightPathTests.swift
+compile_run photos Waypoint/Services/ImageThumbnail.swift tests/ImageThumbnailTests.swift
+compile_run pairing Waypoint/Services/PairingPayload.swift tests/PairingPayloadTests.swift
+compile_run route Waypoint/Services/RouteGeometry.swift tests/RouteGeometryTests.swift
+compile_run stop Waypoint/Services/SimulationStopGate.swift tests/SimulationStopGateTests.swift
+compile_run icons Waypoint/Models/TravelPin.swift tests/TravelPinTests.swift
+compile_run walking Waypoint/Models/SelectedCoordinate.swift Waypoint/Services/WalkingMovement.swift tests/WalkingMovementTests.swift
+npm test --prefix backend/vercel

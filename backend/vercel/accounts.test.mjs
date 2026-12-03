@@ -116,10 +116,22 @@ test('cross-device sessions, owner access, messages and deletion',async()=>{
  assert.equal((await call({action:'inbox',offset:-1},b.token)).status,400);
 
 
+
+ for(const id of ['-'.repeat(36),'a'.repeat(36),'00000000-0000-4000-8000-00000000000z']) {
+  assert.equal((await call({action:'owner-profile',id},o.token)).status,400);
+  assert.equal((await call({action:'safety-submit',request_id:id,destination:'QA destination',kind:'walking'},b.token)).status,400);
+ }
+ for(const offset of [true,'1',{},[],1.5,-1]) {
+  assert.equal((await call({action:'inbox',offset},o.token)).status,400);
+  assert.equal((await call({action:'list',offset},o.token)).status,400);
+ }
+ let malformedStatus;
+ await handler({method:'POST',body:'{invalid',headers:{},socket:{}},{setHeader(){},status(s){malformedStatus=s;return this;},json(){}});
+ assert.equal(malformedStatus,400);
  const safetyID='00000000-0000-4000-8000-000000000456';
  assert.equal((await call({action:'safety-submit',request_id:safetyID,destination:' ',kind:'fixed'},b.token)).status,400);
  assert.equal((await call({action:'safety-submit',request_id:safetyID,destination:'QA destination',kind:'invalid'},b.token)).status,400);
- const reportRequest={action:'safety-submit',request_id:safetyID,destination:'QA destination, shared with owner',kind:'driving'};
+ const reportRequest={action:'safety-submit',request_id:safetyID,destination:'QA destination, shared with owner',kind:'flight'};
  assert.equal((await call(reportRequest,b.token)).status,200);
  assert.equal((await call(reportRequest,b.token)).status,200);
  assert.equal((await call({...reportRequest,destination:'Changed'},b.token)).status,409);
@@ -136,5 +148,15 @@ test('cross-device sessions, owner access, messages and deletion',async()=>{
  await call({action:'delete',id:b.profile.id},o.token);
  assert.equal((await call({action:'inbox'},o.token)).messages.length,1,'Deleting a user deletes their destination reports');
  await call({action:'signout'},o.token);assert.equal((await call({action:'list'},o.token)).status,401);
+ // Upgrade an existing pre-flight constraint, then verify cold-start initialization is repeatable.
+ await db.query('DELETE FROM roam_safety_reports');
+ await db.exec("ALTER TABLE roam_safety_reports DROP CONSTRAINT roam_safety_reports_kind_check; ALTER TABLE roam_safety_reports ADD CONSTRAINT roam_safety_reports_kind_check CHECK(kind IN ('fixed','driving','walking','cycling'));");
+ for(let attempt=0;attempt<2;attempt++) {
+  const cold=createHandler(adapter);let status;
+  await cold({method:'POST',body:{action:'inbox'},headers:{},socket:{}},{setHeader(){},status(s){status=s;return this;},json(){}});
+  assert.equal(status,401);
+  const {rows:[constraint]}=await db.query("SELECT pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid='roam_safety_reports'::regclass AND conname='roam_safety_reports_kind_check'");
+  assert.match(constraint.definition,/flight/);
+ }
  await db.close();
 });

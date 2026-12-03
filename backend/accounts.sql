@@ -35,7 +35,15 @@ CREATE TABLE IF NOT EXISTS roam_limits (bucket text NOT NULL,window_id bigint NO
 CREATE TABLE IF NOT EXISTS roam_safety_reports (
  id uuid PRIMARY KEY, account_id uuid REFERENCES roam_accounts(id) ON DELETE CASCADE,
  destination text NOT NULL CHECK(length(destination) BETWEEN 3 AND 1000),
- kind text NOT NULL CHECK(kind IN ('fixed','driving','walking','cycling')),
+ kind text NOT NULL CHECK(kind IN ('fixed','driving','walking','cycling','flight')),
  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS roam_safety_user ON roam_safety_reports(account_id,created_at DESC);
+
+DO $$ BEGIN
+ IF EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid='roam_safety_reports'::regclass
+  AND conname='roam_safety_reports_kind_check' AND pg_get_constraintdef(oid) NOT LIKE '%flight%') THEN
+  ALTER TABLE roam_safety_reports DROP CONSTRAINT IF EXISTS roam_safety_reports_kind_check;
+  ALTER TABLE roam_safety_reports ADD CONSTRAINT roam_safety_reports_kind_check CHECK(kind IN ('fixed','driving','walking','cycling','flight'));
+ END IF;
+END $$;

@@ -2,7 +2,8 @@ import UIKit
 
 @MainActor enum ProfilePhotoEncoder {
     static func encode(_ data: Data) throws -> String {
-        guard data.count <= 25_000_000, let image = UIImage(data: data), image.size.width > 0, image.size.height > 0 else { throw CocoaError(.fileReadCorruptFile) }
+        guard let decoded = ImageThumbnail.make(data), decoded.width > 0, decoded.height > 0 else { throw CocoaError(.fileReadCorruptFile) }
+        let image = UIImage(cgImage: decoded)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1; format.opaque = true
         let renderer = UIGraphicsImageRenderer(size: CGSize(width: 128, height: 128), format: format)

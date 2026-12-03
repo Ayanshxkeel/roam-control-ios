@@ -46,6 +46,7 @@ final class AppModel: ObservableObject {
     }
 
     // Implementation-only access is module-internal so responsibility extensions can share one state machine.
+    var simulationGeneration = UUID()
     let bridge = DeviceBridge()
     private let feedbackGenerator = UINotificationFeedbackGenerator()
     var resendTask: Task<Void, Never>?

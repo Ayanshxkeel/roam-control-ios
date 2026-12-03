@@ -102,6 +102,35 @@ final class AccountProtocol: URLProtocol, @unchecked Sendable {
         precondition(accepted)
         await pending.value
         precondition(race.canUseCommunity, "A stale refresh must not undo accepted consent")
+        AccountProtocol.mode = "messages"
+        await race.loadMessages()
+        precondition(!race.messages.isEmpty)
+        AccountProtocol.mode = "login"
+        await race.authenticate(signUp: false, username: "", email: "second@example.com", password: "test-password", tiktok: "", instagram: "", stay: false)
+        precondition(race.messages.isEmpty && race.communityMembers.isEmpty && race.members.isEmpty, "New sign-in must clear the previous account's cached data")
+        AccountProtocol.delayedStarted = false
+        AccountProtocol.mode = "delayed"
+        let staleSetting = Task { await race.updateSharing(true) }
+        for _ in 0..<100 {
+            if AccountProtocol.delayedStarted { break }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        precondition(AccountProtocol.delayedStarted)
+        AccountProtocol.mode = "login"
+        await race.signOut()
+        await staleSetting.value
+        precondition(race.profile == nil && race.messages.isEmpty && !race.canShareLocation, "A stale settings response must not restore a signed-out account")
+        AccountProtocol.mode = "login"
+        await race.authenticate(signUp: false, username: "", email: "test@example.com", password: "test-password", tiktok: "", instagram: "", stay: false)
+        AccountProtocol.mode = "delayed"; AccountProtocol.delayedStarted = false
+        let logout = Task { await race.signOut() }
+        for _ in 0..<100 {
+            if AccountProtocol.delayedStarted { break }
+            try? await Task.sleep(for: .milliseconds(5))
+        }
+        precondition(race.profile == nil && race.messages.isEmpty, "Local sign-out must not wait for a remote response")
+        await logout.value
+        print("PASS: account-switch isolation, stale-setting rejection and immediate local sign-out")
         print("PASS: accepted consent survives an older in-flight account response")
         print("PASS: persisted offline relaunch and explicit sign-out")
         print("PASS: offline preservation, server outage, reconnect, session revocation")
