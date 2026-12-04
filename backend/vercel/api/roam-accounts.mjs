@@ -59,7 +59,7 @@ function photo(value){
  check(value===''||(/^\/9j\/[A-Za-z0-9+/=]+$/.test(value)&&Buffer.from(value,'base64').subarray(0,3).equals(Buffer.from([255,216,255]))),'Use a JPEG profile photo.');
  return value;
 }
-function check(ok,message,status=400){if(!ok)throw Object.assign(Error(message),{status});}
+function check(ok,message,status=400,publicCode){if(!ok)throw Object.assign(Error(message),{status,publicCode});}
 export function createHandler(db=pool){
  let initialized;
  async function init(){if(!initialized)initialized=db.query(schema).catch(e=>{initialized=undefined;throw e;});await initialized;}
@@ -124,11 +124,16 @@ export function createHandler(db=pool){
     return reply(200,{profile,...await issue(a.id)});
    }
    const token=String(req.headers.authorization||'').match(/^Bearer ([a-f0-9]{64})$/)?.[1];
-   check(token,'Please sign in.',401);
-   const {rows:[session]}=await db.query('SELECT account_id FROM roam_sessions WHERE digest=$1 AND expires_at>now()',[digest(token)]);
-   check(session,'Your session has expired or your account was deleted. Please sign in.',401);
-   await limit((b.action==='inbox'?'inbox:':'session:')+digest(token),b.action==='inbox'?180:500);
+   check(token,'Please sign in.',401,'SESSION_REQUIRED');
+   const {rows:[session]}=await db.query('SELECT account_id,expires_at FROM roam_sessions WHERE digest=$1 AND expires_at>now()',[digest(token)]);
+   check(session,'Your session has expired or your account was deleted. Please sign in.',401,'SESSION_INVALID');
    if(b.action==='signout'){await db.query('DELETE FROM roam_sessions WHERE digest=$1',[digest(token)]);return reply(200,{ok:true});}
+   await limit((b.action==='inbox'?'inbox:':'session:')+digest(token),b.action==='inbox'?180:500);
+   // Refresh a valid active session near expiry without reviving expired or revoked tokens.
+   if(b.action!=='signout' && new Date(session.expires_at).getTime()<Date.now()+7*86400000){
+    const renewed=await db.query("UPDATE roam_sessions SET expires_at=now()+interval '30 days' WHERE digest=$1 AND expires_at>now() RETURNING digest",[digest(token)]);
+    check(renewed.rows.length,'Your session has expired or was revoked. Please sign in.',401,'SESSION_INVALID');
+   }
    if(b.action==='inbox'){
     const offset=(b.offset===undefined?0:b.offset);check(Number.isSafeInteger(offset)&&offset>=0,'Invalid inbox offset.');
     if(session.account_id===null){
@@ -257,7 +262,7 @@ export function createHandler(db=pool){
     check(result.rowCount,'Account not found.',404);return reply(201,{ok:true});
    }
    return reply(400,{message:'Unknown action.'});
-  }catch(e){return reply(e.status||500,{message:e.status?e.message:'Account service unavailable. Please try again.'});}
+  }catch(e){return reply(e.status||500,{message:e.status?e.message:'Account service unavailable. Please try again.',...(e.publicCode?{code:e.publicCode}:{})});}
  };
 }
 export default createHandler();

@@ -97,6 +97,7 @@ private struct SignInView: View {
                         Image(systemName: "location.north.circle.fill").font(.system(size: 64)).foregroundStyle(.cyan)
                         Text("Roam Control").font(.largeTitle.bold())
                         Text(creating ? "Create your account" : "Welcome back").font(.title2.bold())
+                        Text("Use your Roam Control account here, not the Apple Account used to install the app.").font(.caption).foregroundStyle(.secondary)
                         Picker("Account", selection: $creating) { Text("Sign in").tag(false); Text("Sign up").tag(true) }.pickerStyle(.segmented).disabled(ownerLogin)
                         VStack(spacing: 16) {
                             if creating && !ownerLogin {

@@ -138,7 +138,7 @@ private struct AccountSession: Codable {
         guard let response = response as? HTTPURLResponse else { throw failure("Could not reach the account server.") }
         guard (200..<300).contains(response.statusCode) else {
             let error = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-            throw NSError(domain: "AccountHTTP", code: response.statusCode, userInfo: [NSLocalizedDescriptionKey: error?["message"] as? String ?? "Account request failed (\(response.statusCode))."])
+            throw NSError(domain: "AccountHTTP", code: response.statusCode, userInfo: [NSLocalizedDescriptionKey: error?["message"] as? String ?? "Account request failed (\(response.statusCode)).", "AccountServerCode": error?["code"] as? String ?? ""])
         }
         return try JSONDecoder().decode(Reply.self, from: data)
     }
@@ -234,7 +234,9 @@ private struct AccountSession: Codable {
         } catch {
             guard session?.access_token == expectedSession.access_token, revision == profileRevision else { return }
             let error = error as NSError
-            if error.domain == "AccountHTTP", error.code == 401 || error.code == 403 {
+            let serverCode = error.userInfo["AccountServerCode"] as? String
+            if error.domain == "AccountHTTP", error.code == 401,
+               serverCode == "SESSION_INVALID" || serverCode == "SESSION_REQUIRED" {
                 clearLocalSession()
                 notice = error.localizedDescription
             } else {

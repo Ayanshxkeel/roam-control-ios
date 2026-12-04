@@ -15,7 +15,7 @@ final class AccountProtocol: URLProtocol, @unchecked Sendable {
         if Self.mode == "offline" {
             client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet)); return
         }
-        let status = Self.mode == "revoked" ? 401 : (Self.mode == "server" ? 503 : 200)
+        let status = Self.mode == "revoked" || Self.mode == "proxy401" ? 401 : (Self.mode == "proxy403" ? 403 : (Self.mode == "server" ? 503 : 200))
         var mockMessages: [[String: String]] = []
         if Self.mode.hasPrefix("messages") {
             for index in 0..<(Self.mode == "messages-many" ? 3 : 1) {
@@ -26,7 +26,7 @@ final class AccountProtocol: URLProtocol, @unchecked Sendable {
             "token": "test-session",
             "profile": ["id": Self.accountID, "username": "Test", "email": "test@example.com", "tiktok": "", "instagram": "", "is_owner": false, "share_location": false, "community_enabled": Self.mode == "community", "community_blocked": false],
             "messages": mockMessages
-        ] : ["message": "Unavailable"]
+        ] : ["message": "Unavailable", "code": Self.mode == "revoked" ? "SESSION_INVALID" : ""]
         let body = String(data: try! JSONSerialization.data(withJSONObject: payload), encoding: .utf8)!
         if Self.mode == "delayed" {
             Self.delayedStarted = true
@@ -74,6 +74,10 @@ final class AccountProtocol: URLProtocol, @unchecked Sendable {
         precondition(store.profile != nil, "Server outage must retain login")
         AccountProtocol.mode = "login"; await store.refresh()
         precondition(store.profile != nil && store.notice.isEmpty, "Reconnect must recover")
+        for mode in ["proxy401", "proxy403"] {
+            AccountProtocol.mode = mode; await store.refresh()
+            precondition(store.profile != nil, "An unrecognized access response must not erase a saved login")
+        }
         AccountProtocol.mode = "revoked"; await store.refresh()
         precondition(store.profile == nil, "Server revocation must clear login")
         AccountProtocol.mode = "login"

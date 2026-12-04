@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {PGlite} from '@electric-sql/pglite';
-import {scryptSync} from 'node:crypto';
+import {scryptSync,createHash} from 'node:crypto';
 import {createHandler} from './api/roam-accounts.mjs';
 test('cross-device sessions, owner access, messages and deletion',async()=>{
  process.env.DATABASE_URL='test';process.env.ROAM_OWNER_EMAIL='owner@example.test';
@@ -23,6 +23,26 @@ test('cross-device sessions, owner access, messages and deletion',async()=>{
  assert.equal((await call({action:'signup',email:'a@example.test',password:'test-password-a',username:'Dup'})).status,409);
  assert.equal((await call({action:'signin',email:'a@example.test',password:'wrong-password'})).status,401);
  const a2=await call({action:'signin',email:'a@example.test',password:'test-password-a'});assert.equal(a2.status,200);
+ // Active sessions renew near their 30-day expiry; signing age is unrelated.
+ const sessionDigest=createHash('sha256').update(a.token).digest('hex');
+ await db.query("UPDATE roam_sessions SET expires_at=now()+interval '22 days' WHERE digest=$1",[sessionDigest]);
+ assert.equal((await call({action:'status'},a.token)).status,200,'A session remains usable after its first week');
+ await db.query("UPDATE roam_sessions SET expires_at=now()+interval '1 day' WHERE digest=$1",[sessionDigest]);
+ assert.equal((await call({action:'status'},a.token)).status,200);
+ const renewed=(await db.query('SELECT expires_at FROM roam_sessions WHERE digest=$1',[sessionDigest])).rows[0];
+ assert.ok(new Date(renewed.expires_at).getTime()>Date.now()+29*86400000,'Near-expiry active session must renew');
+ const expiring=await call({action:'signin',email:'a@example.test',password:'test-password-a'});
+ const expiredDigest=createHash('sha256').update(expiring.token).digest('hex');
+ await db.query("UPDATE roam_sessions SET expires_at=now()-interval '1 minute' WHERE digest=$1",[expiredDigest]);
+ const expiredReply=await call({action:'status'},expiring.token);
+ assert.equal(expiredReply.status,401);assert.equal(expiredReply.code,'SESSION_INVALID');
+ assert.equal((await call({action:'signin',email:'a@example.test',password:'test-password-a'})).status,200,'Session expiry must not disable password sign-in');
+ const budgetSession=await call({action:'signin',email:'b@example.test',password:'test-password-b'});
+ const budgetDigest=createHash('sha256').update(budgetSession.token).digest('hex');
+ const budgetBucket=createHash('sha256').update('session:'+budgetDigest).digest('hex');
+ await db.query('INSERT INTO roam_limits(bucket,window_id,count) VALUES($1,$2,501) ON CONFLICT(bucket,window_id) DO UPDATE SET count=501',[budgetBucket,Math.floor(Date.now()/900000)]);
+ assert.equal((await call({action:'signout'},budgetSession.token)).status,200,'Explicit sign-out must not be blocked by normal request budget');
+ assert.equal((await call({action:'status'},budgetSession.token)).code,'SESSION_INVALID');
  for(const action of ['list','delete','message','broadcast'])assert.equal((await call({action,id:b.profile.id,body:'bad'},a.token)).status,403);
  assert.equal((await call({action:'signup',email:'owner@example.test',password:'test-password',username:'Fake owner'})).status,403);
  assert.equal((await call({action:'owner-signin',email:'owner@example.test',passwords:['bad','bad','bad']})).status,401);

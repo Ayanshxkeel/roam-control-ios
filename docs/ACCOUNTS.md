@@ -95,3 +95,12 @@ Custom username labels now appear directly under avatars on the integrated Commu
 Before starting a new fixed spoof or route, users submit their actual destination as text. The form explains that this is stored privately for the owner, and can be cancelled without starting the spoof. An internet connection is required to submit. These reports are user-entered, unverified information, not live GPS or an emergency service. They never appear on Community maps.
 
 The owner receives new reports through the existing in-app inbox and unread badge while online. Open an inbox report’s user profile, or tap **View profile & destination reports** in the owner account list, to see that user’s report history. No background push delivery is provided. Account deletion removes the user’s reports.
+
+
+## Build 37: active-session renewal
+
+Valid sessions now renew to another 30 days when used during their final seven days. Regular active users therefore do not face a fixed 30-day sign-in deadline. Sessions already expired, explicitly signed out, or removed with an account are not revived; the user must sign in again. Ordinary password sign-in remains available after session expiry, provided the account exists and its credentials are correct. Keep Stay logged in enabled for persistence on this iPhone.
+
+Build 37 only clears saved login when the account service explicitly identifies an invalid/expired/revoked session. An unrecognized HTTP 401/403 from a gateway or temporary access problem retains saved login and retries later. Private server endpoints still require a valid session, and confirmed invalidation still signs the client out.
+
+There is no seven-day account timer in the code. Seven-day iOS signing expiry is separate and cannot be extended by this backend change. Signing identity/bundle changes, deleting app data, explicit sign-out, or 30 days without successful renewal can still require a fresh login. The reported seven-day device-specific cause has not been reproduced.
