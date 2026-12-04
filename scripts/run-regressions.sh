@@ -19,6 +19,7 @@ compile_run photos Waypoint/Services/ImageThumbnail.swift tests/ImageThumbnailTe
 compile_run pairing Waypoint/Services/PairingPayload.swift tests/PairingPayloadTests.swift
 compile_run route Waypoint/Services/RouteGeometry.swift tests/RouteGeometryTests.swift
 compile_run stop Waypoint/Services/SimulationStopGate.swift tests/SimulationStopGateTests.swift
+compile_run timing Waypoint/Services/TripTiming.swift tests/TripTimingTests.swift
 compile_run icons Waypoint/Models/TravelPin.swift tests/TravelPinTests.swift
 compile_run walking Waypoint/Models/SelectedCoordinate.swift Waypoint/Services/WalkingMovement.swift tests/WalkingMovementTests.swift
 npm test --prefix backend/vercel

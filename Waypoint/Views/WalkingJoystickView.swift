@@ -12,6 +12,7 @@ struct WalkingJoystickView: View {
     @State private var direction = CGSize.zero
     @State private var task: Task<Void, Never>?
     @State private var session: UUID?
+    @State private var nudging = false
     @State private var safetyPresented = false
     @State private var approved = false
     @State private var status = "Ready · starts at your active spoof, otherwise the selected pin"
@@ -42,7 +43,7 @@ struct WalkingJoystickView: View {
                 }
                 .frame(width: 190, height: 190).contentShape(Circle())
                 .highPriorityGesture(DragGesture(minimumDistance: 0).onChanged { value in
-                    guard task != nil, session != nil, phase == .active else { return }
+                    guard task != nil, session != nil, !nudging, phase == .active else { return }
                     let x = value.location.x - 95, y = value.location.y - 95
                     let distance = hypot(x,y), scale = distance > radius ? radius/distance : 1
                     direction = CGSize(width: x*scale, height: y*scale)
@@ -52,7 +53,7 @@ struct WalkingJoystickView: View {
                     ForEach([( "N", 0.0), ("E", 90.0), ("S", 180.0), ("W", 270.0)], id: \.0) { item in
                         Button("\(item.0) ½ m") { nudge(item.1) }.buttonStyle(.bordered)
                     }
-                }.disabled(session == nil || task == nil || strength > 0.08 || model.isChangingSimulation)
+                }.disabled(session == nil || task == nil || strength > 0.08 || nudging || model.isChangingSimulation)
                 HStack { Text("Walking speed"); Spacer(); Text("\(pace, specifier: "%.1f") km/h").monospacedDigit() }
                 Slider(value: $speed, in: 0.2...6, step: 0.1)
                 Text("Maximum \(speed, specifier: "%.1f") km/h · push gently for slower movement. Release to hold position. Directions are geographic north/east, independent of map rotation.").font(.caption2).foregroundStyle(.secondary)
@@ -87,8 +88,11 @@ struct WalkingJoystickView: View {
         if let session, model.simulationSessionID == session { model.beginResendLoop(for: session) }
     }
     private func nudge(_ bearing: Double) {
-        guard let session, model.simulationSessionID == session, let point = model.simulatedCoordinate, !model.isChangingSimulation else { return }
+        guard let session, !nudging, model.simulationSessionID == session, !model.isChangingSimulation else { return }
+        nudging = true
         Task { @MainActor in
+            defer { nudging = false }
+            guard model.simulationSessionID == session, let point = model.simulatedCoordinate else { return }
             if await model.updateRoutePosition(WalkingMovement.step(from: point, metres: 0.5, bearing: bearing), session: session) {
                 if let point = model.simulatedCoordinate { model.rememberSimulatedLocation(point) }
                 model.beginResendLoop(for: session)
@@ -101,9 +105,8 @@ struct WalkingJoystickView: View {
         let origin = model.simulatedCoordinate ?? selected
         task = Task { @MainActor in
             defer { task = nil; direction = .zero; pace = 0 }
-            let previous = model.simulationSessionID
-            await model.startSimulation(at: origin)
-            guard let owned = model.simulationSessionID, owned != previous else { status = "Could not start. Check pairing and VPN in Settings."; return }
+            guard let owned = await model.startSimulationSession(at: origin),
+                  model.simulationSessionID == owned else { status = "Could not start. Check pairing and VPN in Settings."; return }
             session = owned; pin = "figure.walk"; mode = "Walking"
             if Task.isCancelled { await model.stopSimulation(expectedSession: owned); session = nil; return }
             status = "Drag to walk · release to hold"
@@ -113,7 +116,7 @@ struct WalkingJoystickView: View {
                     let now = ContinuousClock.now, delta = (now - previousTick).components
                     previousTick = now
                     let seconds = min(0.25, max(0, Double(delta.seconds)+Double(delta.attoseconds)/1e18))
-                    if strength > 0.08, phase == .active, let point = model.simulatedCoordinate {
+                    if strength > 0.08, !nudging, !model.isChangingSimulation, phase == .active, let point = model.simulatedCoordinate {
                         pace = speed * strength
                         let bearing = atan2(direction.width, -direction.height) * 180 / .pi
                         let next = WalkingMovement.step(from: point, metres: pace/3.6*seconds, bearing: bearing)

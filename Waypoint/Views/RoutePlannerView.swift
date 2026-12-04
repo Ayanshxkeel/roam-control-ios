@@ -141,6 +141,7 @@ struct RoutePlannerView: View {
     @State private var paused = false
     @State private var reversed = false
     @State private var arrived = false
+    @State private var arrivedAt: Date?
 
     private enum TravelMode: String, CaseIterable, Identifiable {
         case driving = "Driving", walking = "Walking", cycling = "Cycling"
@@ -276,9 +277,10 @@ struct RoutePlannerView: View {
                     Text(errorMessage).foregroundStyle(.secondary)
                 }
             }
+            .disabled(deviceTask != nil)
             .listRowBackground(Color.clear)
             Section("Schedule") {
-                DatePicker("Departure", selection: $departure)
+                DatePicker("Departure", selection: $departure).disabled(deviceTask != nil)
                 if mode == .driving {
                     LabeledContent("Speed", value: "+\(Int(speedOffset)) km/h")
                     Slider(value: $speedOffset, in: 0...50, step: 1) { Text("Speed above posted limit") }
@@ -286,7 +288,7 @@ struct RoutePlannerView: View {
                     Text("Offset above the posted limit. Missing limits use 40 km/h.")
                         .font(.caption).foregroundStyle(.secondary)
                 } else {
-                    Toggle("Custom speed", isOn: $customPace)
+                    Toggle("Custom speed", isOn: $customPace).disabled(deviceTask != nil)
                 }
                 if customPace && mode != .driving {
                     LabeledContent("Cruising target", value: "\(Int(speed)) km/h")
@@ -309,7 +311,7 @@ struct RoutePlannerView: View {
                 if let route {
                     let estimate = confirmedStart == nil ? estimatedDuration(for: route) : confirmedDuration
                     LabeledContent("Suggested travel time", value: Duration.seconds(route.expectedTravelTime).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
-                    LabeledContent("Estimated arrival", value: departure.addingTimeInterval(estimate).formatted(date: .abbreviated, time: .shortened))
+                    LabeledContent("Estimated arrival", value: TripTiming.arrival(plannedDeparture: departure, confirmedStart: confirmedStart, duration: estimate, arrivedAt: arrivedAt).formatted(date: .abbreviated, time: .shortened))
                 }
             }
             .listRowBackground(Color.clear)
@@ -366,7 +368,7 @@ struct RoutePlannerView: View {
                     let duration = confirmedStart == nil
                         ? estimatedDuration(for: route)
                         : confirmedDuration
-                    let arrival = (confirmedStart ?? max(Date(), departure)).addingTimeInterval(duration)
+                    let arrival = TripTiming.arrival(plannedDeparture: departure, confirmedStart: confirmedStart, duration: duration, arrivedAt: arrivedAt)
                     ProgressView(value: confirmedProgress).tint(.cyan)
                     if deviceTask == nil, !arrived {
                         if !previewDetail.isEmpty { Text(previewDetail).font(.caption) }
@@ -436,6 +438,7 @@ struct RoutePlannerView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(deviceTask == nil ? .blue : .red)
+                .disabled(deviceTask == nil && isLoading)
                 }
                 .padding(12)
             }
@@ -485,7 +488,7 @@ struct RoutePlannerView: View {
             route = nil
             variants = []
             variantIndex = 0
-            arrived = false
+            arrived = false; arrivedAt = nil
             reversed = false
             confirmedProgress = 0
             showRoute(nil)
@@ -533,6 +536,7 @@ struct RoutePlannerView: View {
         return mode.rawValue.lowercased()
     }
     private func requestDeviceRoute(reverse: Bool = false) {
+        guard !isLoading, route != nil, deviceTask == nil else { return }
         pendingSafetyAction = .route(reverse: reverse); safetyApproved = false; safetyPresented = true
     }
     private func runApprovedSafetyAction() {
@@ -554,8 +558,13 @@ struct RoutePlannerView: View {
         }
     }
 
+    private func routeSession(at coordinate: SelectedCoordinate) async -> UUID? {
+        if let current = model.simulationSessionID { return current }
+        return await model.startSimulationSession(at: coordinate)
+    }
+
     private func startDeviceRoute(waitingLocation: WaitingLocation? = nil) {
-        guard let route else { return }
+        guard let route, !isLoading else { return }
         let start = max(Date(), departure)
         let profile = mode == .driving ? drivingRoad?.profile(offset: speedOffset, reversed: reversed) : nil
         let duration = profile?.duration ?? (customPace ? route.distance / (speed / 3.6) : route.expectedTravelTime)
@@ -568,7 +577,7 @@ struct RoutePlannerView: View {
         preferredTravelMode = mode.rawValue
         if let symbol = TravelPin.symbol(for: mode.rawValue) { pinAppearance = symbol }
         stopRequested = false
-        arrived = false
+        arrived = false; arrivedAt = nil
         paused = false
         confirmedProgress = 0
         playbackStart = start
@@ -624,10 +633,7 @@ struct RoutePlannerView: View {
                         deviceStatus = "Waiting for departure · real location"
                     case .origin:
                         deviceStatus = "Connecting to hold the origin"
-                        if model.simulationSessionID == nil {
-                            await model.startSimulation(at: origin)
-                        }
-                        guard let session = model.simulationSessionID else {
+                        guard let session = await routeSession(at: origin), model.simulationSessionID == session else {
                             deviceStatus = "Couldn’t hold the origin. Check pairing in Settings."
                             return
                         }
@@ -655,10 +661,7 @@ struct RoutePlannerView: View {
                     return
                 }
                 deviceStatus = "Connecting to device"
-                if model.simulationSessionID == nil {
-                    await model.startSimulation(at: SelectedCoordinate(first))
-                }
-                guard let session = model.simulationSessionID else {
+                guard let session = await routeSession(at: SelectedCoordinate(first)), model.simulationSessionID == session else {
                     deviceStatus = "Couldn’t start the device route. Check pairing in Settings."
                     return
                 }
@@ -710,7 +713,7 @@ struct RoutePlannerView: View {
                     confirmedStart = Date().addingTimeInterval(-elapsed)
                     if confirmedProgress >= 1 {
                         deviceStatus = "Arrived · holding location"
-                        arrived = true
+                        arrived = true; arrivedAt = Date()
                         storeRecent(saved)
                         interruptedData = Data()
                         model.rememberSimulatedLocation(SelectedCoordinate(point))

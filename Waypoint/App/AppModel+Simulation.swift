@@ -3,30 +3,34 @@ import UIKit
 
 extension AppModel {
     func startSimulation(at coordinate: SelectedCoordinate) async {
+        _ = await startSimulationSession(at: coordinate)
+    }
+
+    func startSimulationSession(at coordinate: SelectedCoordinate) async -> UUID? {
         let generation = simulationGeneration
-        guard cellularLaunchOperationID == nil else { return }
-        guard !Task.isCancelled else { return }
+        guard cellularLaunchOperationID == nil else { return nil }
+        guard !Task.isCancelled else { return nil }
         guard coordinate.isValid else {
             presentError(title: "Invalid Location", message: "Choose a valid point on the map.")
-            return
+            return nil
         }
 
         if !isReady {
             await prepareDevice()
         }
-        guard !Task.isCancelled, generation == simulationGeneration else { return }
+        guard !Task.isCancelled, generation == simulationGeneration else { return nil }
         guard isReady else {
             isSetupPresented = true
-            return
+            return nil
         }
 
-        guard !isChangingSimulation else { return }
+        guard !isChangingSimulation else { return nil }
         if simulatedCoordinate == nil {
             if case .failed = cellularHandoffState {
                 cancelCellularHandoffWork(resetState: true)
             }
         }
-        guard !cellularHandoffState.pausesLocationWrites else { return }
+        guard !cellularHandoffState.pausesLocationWrites else { return nil }
 
         let previousCoordinate = simulatedCoordinate
         let previousSessionID = simulationSessionID
@@ -40,6 +44,7 @@ extension AppModel {
         resendTask = nil
         simulationSessionID = nil
 
+        var createdSession: UUID?
         do {
             try await bridge.setLocation(coordinate)
             guard !Task.isCancelled, generation == simulationGeneration else {
@@ -48,7 +53,7 @@ extension AppModel {
                 simulationSessionID = nil; simulatedCoordinate = nil
                 BackgroundKeepAlive.shared.stop(); UIApplication.shared.isIdleTimerDisabled = false
                 isChangingSimulation = false
-                return
+                return nil
             }
 
             if let previousSessionID {
@@ -74,12 +79,13 @@ extension AppModel {
             }
             beginResendLoop(for: sessionID)
             publishSimulationEvent(previousCoordinate == nil ? .started : .moved, coordinate: coordinate)
+            createdSession = sessionID
         } catch is CancellationError {
             simulationSessionID = previousSessionID; simulatedCoordinate = previousCoordinate
             if generation != simulationGeneration {
                 isChangingSimulation = false
                 await stopSimulation(expectedSession: previousSessionID)
-                return
+                return nil
             }
             if let previousSessionID { beginResendLoop(for: previousSessionID) }
         } catch {
@@ -96,6 +102,7 @@ extension AppModel {
             }
         }
         isChangingSimulation = false
+        return createdSession
     }
 
     func updateRoutePosition(_ coordinate: SelectedCoordinate, session: UUID) async -> Bool {
@@ -167,6 +174,7 @@ extension AppModel {
     }
 
     func beginResendLoop(for sessionID: UUID) {
+        guard simulationSessionID == sessionID, simulatedCoordinate != nil else { return }
         guard !cellularHandoffState.pausesLocationWrites else { return }
         resendTask?.cancel()
         resendTask = Task { [weak self] in

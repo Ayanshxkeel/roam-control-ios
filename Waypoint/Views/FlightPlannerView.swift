@@ -86,7 +86,8 @@ struct FlightPlannerView: View {
         return first.placemark.coordinate
     }
     private func preview() {
-        loading = true; error = ""
+        guard task == nil else { return }
+        loading = true; error = ""; path = nil; showRoute(nil)
         let source = from, target = to
         let operation = UUID(); previewID = operation
         previewTask?.cancel()
@@ -104,16 +105,15 @@ struct FlightPlannerView: View {
         }
     }
     private func start() {
-        guard let path, task == nil, accounts.profile != nil else { return }
+        guard let path, task == nil, !loading, accounts.profile != nil else { return }
         approved = false; paused = false; progress = 0
         preferredTravelMode = "Flight"; pinAppearance = "airplane"
         let duration = minutes * 60
         task = Task { @MainActor in
             var owned: UUID?
             defer { task = nil }
-            let previousSession = model.simulationSessionID
-            await model.startSimulation(at: SelectedCoordinate(path.origin))
-            guard let session = model.simulationSessionID, session != previousSession else { status = "Could not start. Check device setup."; return }
+            guard let session = await model.startSimulationSession(at: SelectedCoordinate(path.origin)),
+                  model.simulationSessionID == session else { status = "Could not start. Check device setup."; return }
             owned = session
             if Task.isCancelled { await model.stopSimulation(expectedSession: session); return }
             var elapsed = 0.0, previous = ContinuousClock.now
