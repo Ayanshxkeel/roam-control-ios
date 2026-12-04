@@ -27,6 +27,8 @@ test('cross-device sessions, owner access, messages and deletion',async()=>{
  const sessionDigest=createHash('sha256').update(a.token).digest('hex');
  await db.query("UPDATE roam_sessions SET expires_at=now()+interval '22 days' WHERE digest=$1",[sessionDigest]);
  assert.equal((await call({action:'status'},a.token)).status,200,'A session remains usable after its first week');
+ const afterWeek=(await db.query('SELECT expires_at FROM roam_sessions WHERE digest=$1',[sessionDigest])).rows[0];
+ assert.ok(new Date(afterWeek.expires_at).getTime()>Date.now()+29*86400000,'Use after a week must renew the active session');
  await db.query("UPDATE roam_sessions SET expires_at=now()+interval '1 day' WHERE digest=$1",[sessionDigest]);
  assert.equal((await call({action:'status'},a.token)).status,200);
  const renewed=(await db.query('SELECT expires_at FROM roam_sessions WHERE digest=$1',[sessionDigest])).rows[0];

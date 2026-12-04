@@ -99,7 +99,7 @@ The owner receives new reports through the existing in-app inbox and unread badg
 
 ## Build 37: active-session renewal
 
-Valid sessions now renew to another 30 days when used during their final seven days. Regular active users therefore do not face a fixed 30-day sign-in deadline. Sessions already expired, explicitly signed out, or removed with an account are not revived; the user must sign in again. Ordinary password sign-in remains available after session expiry, provided the account exists and its credentials are correct. Keep Stay logged in enabled for persistence on this iPhone.
+Valid sessions now renew to another 30 days during use, roughly once per day. Regular active users therefore do not face a fixed 30-day sign-in deadline. Sessions already expired, explicitly signed out, or removed with an account are not revived; the user must sign in again. Ordinary password sign-in remains available after session expiry, provided the account exists and its credentials are correct. Keep Stay logged in enabled for persistence on this iPhone.
 
 Build 37 only clears saved login when the account service explicitly identifies an invalid/expired/revoked session. An unrecognized HTTP 401/403 from a gateway or temporary access problem retains saved login and retries later. Private server endpoints still require a valid session, and confirmed invalidation still signs the client out.
 

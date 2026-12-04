@@ -199,7 +199,7 @@ These recovery controls do not prove every reported loading issue has the same c
 
 ## Keeping your Roam Control account signed in
 
-Enable **Stay logged in** when signing in. Valid sessions automatically renew near expiry when the app successfully connects, so regular active users do not face a fixed sign-in deadline. A session that has already expired after extended inactivity, been explicitly signed out, or been revoked still requires authentication. Session expiry does not delete the account or prevent a fresh password sign-in.
+Enable **Stay logged in** when signing in. Valid sessions automatically renew periodically when the app successfully connects, so regular active users do not face a fixed sign-in deadline. A session that has already expired after extended inactivity, been explicitly signed out, or been revoked still requires authentication. Session expiry does not delete the account or prevent a fresh password sign-in.
 
 Build 37 retains saved login during unrecognized gateway/access errors instead of treating every HTTP 401/403 as account revocation. Confirmed invalid sessions still sign out. If you reinstall or re-sign, use the same signing Apple Account and install over the existing app; a different signing identity/bundle can make the old Keychain record unavailable.
 

@@ -129,8 +129,8 @@ export function createHandler(db=pool){
    check(session,'Your session has expired or your account was deleted. Please sign in.',401,'SESSION_INVALID');
    if(b.action==='signout'){await db.query('DELETE FROM roam_sessions WHERE digest=$1',[digest(token)]);return reply(200,{ok:true});}
    await limit((b.action==='inbox'?'inbox:':'session:')+digest(token),b.action==='inbox'?180:500);
-   // Refresh a valid active session near expiry without reviving expired or revoked tokens.
-   if(b.action!=='signout' && new Date(session.expires_at).getTime()<Date.now()+7*86400000){
+   // Renew valid active sessions roughly once per day without reviving expired or revoked tokens.
+   if(b.action!=='signout' && new Date(session.expires_at).getTime()<Date.now()+29*86400000){
     const renewed=await db.query("UPDATE roam_sessions SET expires_at=now()+interval '30 days' WHERE digest=$1 AND expires_at>now() RETURNING digest",[digest(token)]);
     check(renewed.rows.length,'Your session has expired or was revoked. Please sign in.',401,'SESSION_INVALID');
    }
