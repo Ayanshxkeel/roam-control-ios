@@ -27,8 +27,8 @@ struct FlightPlannerView: View {
     @State private var status = ""
     @State private var emergencyPresented = false
     var body: some View {
-        NavigationStack {
-            Form {
+        GlassNavigationStack {
+            GlassForm {
                 Section("Simulated flight") {
                     Text("Great-circle simulation between two places. This does not use airline schedules, airways, live flight positions or aircraft altitude.").font(.caption).foregroundStyle(.secondary)
                     TextField("Origin airport, place or latitude, longitude", text: $from)

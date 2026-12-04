@@ -19,6 +19,7 @@ final class DeviceBridge: @unchecked Sendable {
 
     func connect(pairingFile: URL) async throws {
         try await perform {
+            try PairingFileStore.normalizeSavedRecord()
             try self.connectSynchronously(pairingPath: pairingFile.path)
         }
     }

@@ -1,6 +1,6 @@
 # Shared accounts: Vercel + Neon
 
-**Current installer: Build 29.** See [Build 29 delivery and unread behavior](BUILD29.md). The numbered build sections below document how the app evolved; later sections supersede earlier behavior. Current layout uses the top search bar, text map tabs and right-side controls. Owner controls are in the profile/dashboard.
+**Current installer: Build 55.** See [Build 55 impact-alert limitations](BUILD55.md) and [Build 29 delivery and unread behavior](BUILD29.md). The numbered build sections below document how the app evolved; later sections supersede earlier behavior. Current layout uses the top search bar, text map tabs and right-side controls. Owner controls are in the profile/dashboard.
 
 Roam Control uses a dedicated `/api/roam-accounts` service on the existing Overline Vercel project. It shares hosting and the Neon database, but uses separate `roam_` tables, session tokens and owner password hashes. Overline accounts and credentials are unchanged. Supabase is not required. No process on the developer's laptop is needed for account access.
 
@@ -104,3 +104,10 @@ Valid sessions now renew to another 30 days during use, roughly once per day. Re
 Build 37 only clears saved login when the account service explicitly identifies an invalid/expired/revoked session. An unrecognized HTTP 401/403 from a gateway or temporary access problem retains saved login and retries later. Private server endpoints still require a valid session, and confirmed invalidation still signs the client out.
 
 There is no seven-day account timer in the code. Seven-day iOS signing expiry is separate and cannot be extended by this backend change. Signing identity/bundle changes, deleting app data, explicit sign-out, or 30 days without successful renewal can still require a fresh login. The reported seven-day device-specific cause has not been reproduced.
+
+
+## Build 55: owner actions and local emergency setup
+
+The owner can send an inbox warning and set a suspension duration in hours. The server stores the suspension expiry, exposes it in account status, and rejects new destination check-ins until it expires. Current clients stop spoofing when a suspension is received and show a countdown. Offline or modified/older clients cannot be guaranteed to enforce a new suspension immediately. Location-sharing consent remains optional and separate.
+
+Emergency contact details and the experimental impact-alert preference are isolated per account on each iPhone; neither contact details nor raw sensor samples are sent to the account backend. See [Build 55](BUILD55.md). Source is now divided into smaller account actions, route content/playback and map canvas files without changing API behavior.

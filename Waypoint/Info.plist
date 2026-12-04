@@ -82,6 +82,8 @@
 		<string>localdevvpn</string>
 		<string>sidestore</string>
 	</array>
+	<key>NSMotionUsageDescription</key>
+	<string>If you enable experimental impact alerts, Roam Control uses motion sensor spikes while open and spoofing to warn you, request GPS restoration, and offer a call to your saved contact. This is not reliable crash detection. Sensor data is not uploaded.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Waypoint connects to this iPhone through LocalDevVPN to use Apple's developer location-simulation service.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
@@ -103,6 +105,13 @@
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>arm64</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>

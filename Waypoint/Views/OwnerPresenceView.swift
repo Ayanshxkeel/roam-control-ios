@@ -61,7 +61,7 @@ struct OwnerPresenceMap: View {
     @State private var position: MapCameraPosition = .automatic
     @State private var focusedMember: UUID?
     var body: some View {
-        NavigationStack {
+        GlassNavigationStack {
             Map(position: $position, selection: $focusedMember) {
                 ForEach(accounts.members.filter { $0.sharedCoordinate != nil }) { member in
                     if let point = member.sharedCoordinate {
@@ -69,8 +69,8 @@ struct OwnerPresenceMap: View {
                             VStack(spacing: 3) {
                                 ProfileAvatar(photo: member.profile_photo, size: 36)
                                     .overlay(Circle().stroke(member.is_spoofing == true ? .orange : .blue, lineWidth: 3))
-                                Text(member.username).font(.caption.weight(.semibold)).lineLimit(1).padding(3).background(.regularMaterial, in: Capsule())
-                                Text(member.is_spoofing == true ? "Spoofing" : "Reported location").font(.caption2).padding(3).background(.regularMaterial, in: Capsule())
+                                Text(member.username).font(.caption.weight(.semibold)).lineLimit(1).padding(3).modifier(GlassShapePanel(shape: Capsule()))
+                                Text(member.is_spoofing == true ? "Spoofing" : "Reported location").font(.caption2).padding(3).modifier(GlassShapePanel(shape: Capsule()))
                             }
                         }.tag(member.id).annotationTitles(.hidden)
                     }
@@ -81,7 +81,7 @@ struct OwnerPresenceMap: View {
                     if let focusedMember, let member = accounts.members.first(where: { $0.id == focusedMember }) { MemberPresenceSummary(member: member) }
                     Text("Opt-in locations · refreshes every 15 seconds while open. Pins show the last report, not guaranteed live GPS.").font(.caption).foregroundStyle(.secondary)
                     if accounts.members.allSatisfy({ $0.sharedCoordinate == nil }) { Text("No users are currently sharing a location.") }
-                }.padding().frame(maxWidth: .infinity, alignment: .leading).background(.regularMaterial)
+                }.padding().frame(maxWidth: .infinity, alignment: .leading).background(.ultraThinMaterial)
             }
             .navigationTitle("User map")
             .toolbar { Button("Done") { dismiss() }; Button("Fit all") { position = .automatic } }

@@ -5,6 +5,8 @@ struct AccountGate: View {
     @EnvironmentObject private var model: AppModel
     @StateObject private var tracker = SharedLocationTracker()
     @StateObject private var accounts = AccountStore()
+    @StateObject private var contacts = EmergencyContactStore()
+    @StateObject private var impactAlerts = ImpactAlertController()
     @Environment(\.scenePhase) private var phase
     @State private var showUpdates = true
     @State private var showingInbox = false
@@ -13,9 +15,23 @@ struct AccountGate: View {
         Group {
             if !accounts.checked { ProgressView("Checking your account…") }
             else if accounts.profile != nil {
-                RootView().environmentObject(accounts).environmentObject(tracker)
+                if let end = accounts.suspensionEnd, end > Date() {
+                    SuspensionAccessView(end: end) { accountContent }.environmentObject(accounts)
+                } else { accountContent }
             } else { SignInView().environmentObject(accounts) }
         }
+        .environmentObject(contacts)
+        .environmentObject(impactAlerts)
+        .onChange(of: accounts.profile?.id, initial: true) { _, id in
+            impactAlerts.cancel(); contacts.bind(to: id)
+        }
+        .task(id: "impact-\(phase)-\(model.simulationSessionID?.uuidString ?? "none")-\(contacts.accountID?.uuidString ?? "none")-\(contacts.impactAlertsEnabled)-\(accounts.isSuspended)") {
+            let enabled = phase == .active && contacts.impactAlertsEnabled && !accounts.isSuspended && contacts.accountID == accounts.profile?.id
+            impactAlerts.update(enabled: enabled, model: model, contacts: contacts, accounts: accounts)
+        }
+        .onChange(of: contacts.impactAlertsEnabled) { _, enabled in if !enabled { impactAlerts.cancel() } }
+        .onChange(of: phase) { _, next in if next != .active { impactAlerts.cancel() } }
+        .onDisappear { impactAlerts.cancel() }
         .overlay(alignment: .top) {
             if !showUpdates, !showingInbox, phase == .active, accounts.profile != nil {
                 MessageArrivalBanner(openInbox: { showingInbox = true }).environmentObject(accounts)
@@ -42,12 +58,21 @@ struct AccountGate: View {
             model.closeCellularLaunch()
             Task { await model.stopSimulation() }
         }
+        .onChange(of: accounts.isSuspended) { _, suspended in
+            if suspended {
+                NotificationCenter.default.post(name: Notification.Name("RoamEmergencyStop"), object: nil)
+                model.closeCellularLaunch()
+                Task { await model.stopSimulation() }
+            }
+        }
         .onChange(of: accounts.canShareLocation) { _, allowed in tracker.setEnabled(allowed && phase == .active) }
         .onReceive(tracker.$coordinate) { point in
-            guard let point, phase == .active, accounts.canShareLocation, model.simulatedCoordinate == nil,
+            guard let point, let reportingAccount = accounts.profile?.id, phase == .active, accounts.canShareLocation, model.simulatedCoordinate == nil,
                   Date().timeIntervalSince(lastLocationPublish) > 5 else { return }
             lastLocationPublish = Date()
             Task {
+                guard accounts.profile?.id == reportingAccount, accounts.canShareLocation,
+                      phase == .active, model.simulatedCoordinate == nil else { return }
                 await accounts.presence(active: true, spoof: nil, reported: point)
                 if accounts.canUseCommunity, !accounts.communityMembers.contains(where: { $0.id == accounts.profile?.id }) {
                     await accounts.loadCommunity()
@@ -70,6 +95,11 @@ struct AccountGate: View {
             }
         }
     }
+    @ViewBuilder private var accountContent: some View {
+        if contacts.isReady(for: accounts.profile?.id) {
+            RootView().environmentObject(accounts).environmentObject(tracker)
+        } else { EmergencyContactSetupView().environmentObject(accounts) }
+    }
 }
 private struct SignInView: View {
     @EnvironmentObject var accounts: AccountStore
@@ -89,12 +119,12 @@ private struct SignInView: View {
     @State private var photoError = ""
     @State private var shareLocation = false
     var body: some View {
-        NavigationStack {
+        GlassNavigationStack {
             ZStack {
                 LinearGradient(colors: [.cyan.opacity(0.22), .blue.opacity(0.1), .clear], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 20) {
-                        Image(systemName: "location.north.circle.fill").font(.system(size: 64)).foregroundStyle(.cyan)
+                    VStack(alignment: .leading, spacing: 14) {
+                        Image(systemName: "location.north.circle.fill").font(.system(size: 46)).foregroundStyle(.cyan)
                         Text("Roam Control").font(.largeTitle.bold())
                         Text(creating ? "Create your account" : "Welcome back").font(.title2.bold())
                         Text("Use your Roam Control account here, not the Apple Account used to install the app.").font(.caption).foregroundStyle(.secondary)
@@ -153,7 +183,7 @@ private struct SignInView: View {
                             Button("Cancel sign-in") { signInTask?.cancel(); accounts.cancelAuthentication() }
                         }
                         if creating { Text("Use at least 8 characters for your password. Your account is available immediately after sign-up.").font(.caption).foregroundStyle(.secondary) }
-                    }.padding(28).background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 30)).padding()
+                    }.padding(20).modifier(ClearGlassPanel(cornerRadius: 30)).padding()
                 }
             }
         }
@@ -172,7 +202,7 @@ struct AccountMenu: View {
     @EnvironmentObject var accounts: AccountStore
     @State private var showing = false
     var body: some View {
-        Button { showing = true } label: { Image(systemName: "person.crop.circle.fill").font(.title2).padding(10).background(.regularMaterial, in: Circle()) }
+        Button { showing = true } label: { Image(systemName: "person.crop.circle.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan).shadow(color: MapControlPalette.glowingCyan.opacity(0.5), radius: 3).frame(width: 44, height: 44).modifier(GlassShapePanel(shape: Circle())) }
             .overlay(alignment: .topTrailing) {
                 if !accounts.unreadMessages.isEmpty {
                     Text("\(accounts.unreadMessages.count)")
@@ -198,10 +228,10 @@ private struct AccountPanel: View {
     @State private var recipient: MemberProfile?
     @State private var draft = ""
     var body: some View {
-        NavigationStack {
-            List {
+        GlassNavigationStack {
+            GlassList {
                 Section("Your account") {
-                    ProfileAvatar(photo: accounts.profile?.profile_photo, size: 64)
+                    ProfileAvatar(photo: accounts.profile?.profile_photo, size: 46)
                     Text(accounts.profile?.username ?? "")
                     Text(accounts.profile?.email ?? "").font(.caption)
                     if accounts.profile?.is_owner == false {
@@ -285,8 +315,8 @@ private struct AccountPanel: View {
             .sheet(isPresented: $ownerMapPresented) { OwnerPresenceMap().environmentObject(accounts) }
             .sheet(isPresented: $broadcastPresented) { BroadcastComposer().environmentObject(accounts) }
             .sheet(item: $recipient) { member in
-                NavigationStack {
-                    Form {
+                GlassNavigationStack {
+                    GlassForm {
                         Section("To \(member.username)") { TextEditor(text: $draft).frame(minHeight: 160) }
                         Text("Delivered to their in-app inbox when online. This does not send a lock-screen push notification.").font(.caption)
                         Button("Send message") { Task { if await accounts.send(draft, to: member) { recipient = nil } } }.disabled(draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || draft.count > 2000)
@@ -325,8 +355,8 @@ private struct BroadcastComposer: View {
     @State private var requestID = UUID()
     @State private var confirming = false
     var body: some View {
-        NavigationStack {
-            Form {
+        GlassNavigationStack {
+            GlassForm {
                 Section("Message to all users") {
                     TextEditor(text: $draft).frame(minHeight: 160).disabled(accounts.busy)
                     Text("\(draft.count) / 2,000 characters").font(.caption).foregroundStyle(.secondary)

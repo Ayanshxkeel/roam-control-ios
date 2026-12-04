@@ -2,25 +2,27 @@
 
 Roam Control is an open-source iPhone app for testing location-based experiences on a device you own or control. Set a fixed location or run a simulated trip to see how an app behaves as the location changes, without physically traveling the route.
 
-**[Download the iPhone beta](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.6)** · **[Set up Roam Control](docs/SETUP.md)**
+**[Download the iPhone beta](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.7)** · **[Set up Roam Control](docs/SETUP.md)**
 
 ## Download and run on your iPhone
+
+**Current beta: Build 55.** Includes compact cyan/glass controls, Regular and Community maps, in-app bus simulation, required local emergency-contact setup and optional experimental impact alerts.
 
 Allow time for the first setup. You will need your iPhone, a compatible computer, a USB cable, an Apple Account, and internet access. The current release is an iPhone beta. Installation and background behavior can vary by device and iOS version.
 
 ### 1. Download the app file
 
-On your computer, open the [Roam Control release page](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.6).
+On your computer, open the [Roam Control release page](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.7).
 
 1. Scroll to **Assets** and expand it.
-2. Download **Roam-Control-Build37.ipa**.
+2. Download **Roam-Control-Build55.ipa**.
 3. Keep it in Downloads so you can find it in the installer.
 
 The Source code ZIP and TAR files are for developers. Choose the **.ipa** file to install the app.
 
 ### Download and open iloader on Windows
 
-You can install Roam Control on an iPhone using a Windows laptop; no Mac is needed for installation. Roam Control runs on the iPhone, while iloader on Windows signs and installs it. Use the same **Roam-Control-Build37.ipa** linked above. The Windows-to-iPhone process follows the official tools’ supported setup; it has not yet been tested end to end by this project on Windows hardware.
+You can install Roam Control on an iPhone using a Windows laptop; no Mac is needed for installation. Roam Control runs on the iPhone, while iloader on Windows signs and installs it. Use the same **Roam-Control-Build55.ipa** linked above. The Windows-to-iPhone process follows the official tools’ supported setup; it has not yet been tested end to end by this project on Windows hardware.
 
 1. Use a supported 64-bit Windows computer. The [official Windows prerequisites](https://docs.sidestore.io/docs/installation/prerequisites.html) exclude 32-bit Windows and Windows 10 on ARM. Roam Control itself requires iOS 17.4 or later.
 2. Install iTunes using the Apple download link in those prerequisites. It supplies Apple’s device-connection software. If your iPhone is not detected, the guide also suggests Apple Devices as an alternative.
@@ -29,7 +31,7 @@ You can install Roam Control on an iPhone using a Windows laptop; no Mac is need
 5. Connect your iPhone with a USB cable that supports data, unlock it, and approve **Trust This Computer** on the phone. Enter the phone’s passcode if requested.
 6. Confirm iloader lists your iPhone. Sign in to your Apple Account inside iloader and enter verification codes there when prompted. This is separate from your Roam Control account.
 7. Select your iPhone and choose **Install SideStore (Stable)**. Continue with **2. Install SideStore and prepare this iPhone** below to complete trust, Developer Mode, LocalDevVPN, SideStore sign-in and its first refresh.
-8. Return to iloader, select the same phone, click **Import IPA**, and choose **Roam-Control-Build37.ipa** from Downloads. Wait for installation to finish.
+8. Return to iloader, select the same phone, click **Import IPA**, and choose **Roam-Control-Build55.ipa** from Downloads. Wait for installation to finish.
 9. Open Roam Control on the iPhone, sign up or sign in, and follow **5. Connect LocalDevVPN** and **6. Import this iPhone’s pairing record** below. **Import with SideStore** transfers the record on the phone; you do not need AirDrop or a Mac-generated file.
 10. Complete the fixed-pin and **Stop & Restore** test below before starting a moving route. Submit the destination check-in while internet is available, before any airplane-mode handoff prompts.
 
@@ -79,7 +81,7 @@ Using iloader on your computer:
 1. Keep the iPhone connected and unlocked.
 2. Select your iPhone in iloader.
 3. Click **Import IPA**.
-4. Choose **Roam-Control-Build37.ipa** from Downloads.
+4. Choose **Roam-Control-Build55.ipa** from Downloads.
 5. Follow the signing and installation prompts.
 6. Wait for iloader to report success.
 7. Find **Roam Control** in the iPhone’s App Library.
@@ -105,7 +107,8 @@ The account-enabled beta requires internet access to sign in and check account s
 3. Read the account and follow-policy notice before creating an account. Registration is immediate; this version does not verify email ownership or provide email password reset.
 4. Enable **Stay logged in** if you want the app to remember your session securely on this iPhone.
 5. For an existing account, select **Sign in**. Use your Roam Control credentials here, not the Apple Account used to install the IPA.
-6. The profile button is on the right side beneath the map controls. Its red number shows unread messages. Open **Inbox** to read them. Swiping away a message alert keeps the unread count. Messages arrive while the app is open/online or when reopened, not as lock-screen push notifications.
+6. Save an emergency-contact name and number when prompted. This is required for new and existing accounts on each iPhone; the contact stays on that phone and is not sent to the owner. You can change it later under **SOS / Emergency**.
+7. The profile button is on the right side beneath the map controls. Its red number shows unread messages. Open **Inbox** to read them. Swiping away a message alert keeps the unread count. Messages arrive while the app is open/online or when reopened, not as lock-screen push notifications.
 
 The owner can view registered usernames, emails and submitted social handles, send private inbox messages, and permanently delete accounts across devices. Passwords are not visible to the owner. TikTok follows are not automatically checked. Owner sign-in is reserved for the builder; regular users leave that switch off.
 
@@ -147,10 +150,10 @@ If the fixed pin fails, resolve setup before starting a moving route.
 1. Start a fixed pin at your desired origin if you want the trip to begin there.
 2. Select the destination on the main map.
 3. Expand **Route planning**. The active simulated location is the default origin, and the selected pin is the destination.
-4. Choose **Driving**, **Walking**, or **Cycling**.
+4. Choose **Driving**, **Walking**, **Cycling**, or **Bus simulation**. Bus simulation uses a road route with fictional stops and waits, not real transit services or timetables.
 5. Set the departure time and review the speed settings.
 6. Tap **Preview route** and inspect the route on the map.
-7. Tap **Start driving**, **Start walking**, or **Start cycling**, then submit the destination check-in while online.
+7. Tap the matching **Start** button, then submit the destination check-in while online.
 8. For a future departure, choose **Keep my real location** or **Hold the route origin**.
 9. Use **Pause / Resume** during playback or **Stop & Restore** to end it.
 
@@ -169,7 +172,7 @@ Install a newer IPA over the existing app using the same signing account to reta
 | IPA downloaded but app missing | Finish signing and installation in iloader or SideStore. Downloading alone does not install an iPhone app. |
 | App will not open | Check developer trust, Developer Mode, and signing expiry. |
 | Pairing import fails | Use a current remote-pairing record for this exact iPhone and confirm SideStore works. |
-| InvalidUtf8AsciiStream or another parsing error | Record the exact error and how you imported the pairing record. Do not upload the pairing file. |
+| InvalidUtf8AsciiStream or another pairing parsing error | Update to Build 55, which normalizes saved/imported pairing files to XML. If it persists, replace the pairing record with a fresh record for this exact iPhone. Do not upload the pairing file. |
 | Start location or route fails | Check LocalDevVPN, the setup status, and a fixed pin first. |
 | Another app shows an old pin | Allow it time to refresh. Confirm the current location in Apple Maps on the same phone. |
 | Real location does not return | Use Stop & Restore. If restoration cannot be confirmed, disconnect LocalDevVPN or restart the phone, then check again. |
@@ -178,21 +181,21 @@ Report your iOS version, installation method, connection type, and exact error i
 
 ## Accounts and owner controls
 
-Build 37 includes shared accounts hosted on Vercel and Neon, saved login, profile photos and a separate inbox. New individual and broadcast messages show a swipe-dismissable in-app alert and a red numbered profile badge. Opening the profile does not mark messages read; opening the inbox does.
+Build 55 includes shared accounts hosted on Vercel and Neon, saved login, profile photos and a separate inbox. New individual and broadcast messages show a swipe-dismissable in-app alert and a red numbered profile badge. Opening the profile does not mark messages read; opening the inbox does.
 
-The owner dashboard lists users, shows recent activity, manages accounts and Community eligibility, sends individual messages, and broadcasts **Send notif** messages to current users. Live service tests confirmed delivery to a disposable recipient across independent sign-in sessions. Passwords and database secrets are not included in the repository or IPA.
+The owner dashboard lists users, shows recent activity, manages accounts and Community eligibility, sends individual messages and warnings, applies timed account suspensions with an expiry countdown, and broadcasts **Send notif** messages to current users. Live service tests confirmed delivery to a disposable recipient across independent sign-in sessions. Passwords and database secrets are not included in the repository or IPA.
 
 Before starting or moving a fixed spoof or starting a route, a destination check-in asks where you will actually be going. The form clearly explains that this text is sent privately to the owner and saved in your account’s report history. You can cancel without starting the spoof; submission requires internet. The owner receives an in-app inbox alert and can view reports from each user’s profile. Reports are user-entered and unverified, never public Community pins, and are not an emergency-response service. See [Build 30 details](docs/BUILD30.md).
 
 ## Community map and map controls
 
-- **Regular map / Community map** are text tabs under the top search bar, with an animated active underline. Both use the same map and preserve route/spoofing controls.
-- Community is the default selected mode, but seeing users requires separate opt-in. Shared public pins use approximate areas, profile photos and usernames. Leaving stops community sharing; private sharing with the owner is separate.
+- **Regular map / Community map** are text tabs under the top search bar, with an active underline. Both use the same map and preserve route/spoofing controls.
+- Regular map is the initial view. Seeing Community users requires separate opt-in. Switching tabs does not change your sharing consent. Shared public pins use approximate areas, profile photos and usernames. Leaving stops community sharing; private sharing with the owner is separate.
 - The owner can see longer-lived last-known approximate community pins only after the user accepts the updated disclosure. Offline pins are labeled as last known, not live GPS.
 - Search, satellite/hybrid styles, smaller glowing pins, 2D/3D controls and recenter are supported. Map appearance, route planning and profile controls are on the right beneath recenter. Recenter uses the active spoof first, otherwise a device-reported location with permission.
 - Route previews use a compact/collapsible panel; routes are yellow with covered segments green. Look Around uses available Apple street imagery and may differ from the exact selected coordinates.
 
-**Validation:** Release compilation, backend/client regression tests and live disposable-account delivery/map tests passed. The newest UI, permission prompts and background behavior still need testing on an installed iPhone. This is a prerelease.
+**Validation:** Build 55 unsigned iPhone compilation, all 17 Swift regression programs and the PostgreSQL-backed account suite passed. Earlier live disposable-account tests checked message delivery and map reports. New sensor alerts, call prompts, physical GPS behavior, gestures and visual contrast remain unverified on an installed iPhone. This is a prerelease.
 
 [Account architecture, deployment and tests](docs/ACCOUNTS.md)
 
@@ -206,11 +209,23 @@ Before starting or moving a fixed spoof or starting a route, a destination check
 
 - **Test a fixed location.** Search for an address or drop a pin, hold that position, and use **Stop & Restore** to end the simulation.
 - **Plan a walking, cycling, or driving trip.** Preview the route on the map, compare alternatives when available, and scrub through the trip before starting.
+- **Simulate bus travel inside the app.** Choose a road-route alternative with generated boarding waits and intermediate stops. It is fictional, not a real bus timetable. A separate button opens Apple Maps for actual transit information.
+- **Move with a walking joystick or simulate a flight.** Use small walking steps or a great-circle flight preview. These do not control Snapchat Bitmoji animations or Life360 location history.
 - **Schedule a departure.** Choose whether the phone should report its real location or hold the route origin while waiting. The planner includes a countdown and optional reminder.
 - **Inspect driving pace.** The speed profile uses road limits where available, with a 40 km/h fallback for missing data. It models acceleration and braking for sharper turns and shows the estimated pace and arrival during playback.
 - **Control and repeat a trip.** Pause, resume, add a timed stop, or retrace a completed route. Save a favorite pin, reuse recent trip settings, or prepare a new route from the last saved point after an interruption.
 
 For example, a tester can preview a downtown drive, add a two-minute stop, and check how their map responds when movement resumes. They can repeat the same trip from **Recent routes**.
+
+## Emergency contact and experimental impact alert
+
+An emergency-contact name and number are required after sign-in on each iPhone, including after updating an existing account. The contact is stored locally for that account, not sent to the owner.
+
+**Manual SOS** requests real-GPS restoration and starts a 10-second beep warning. **I’m okay** cancels the warning without restarting spoofing. When the manual countdown finishes, a call button is offered.
+
+**Optional experimental impact alerts** are off by default. To enable them, open **SOS / Emergency → Enable possible-impact alerts** and read the disclosure. While Roam Control is open in the foreground and actively spoofing, a strong accelerometer spike can request restoration and show a 10-second warning above the current screen. If it is not cancelled, the saved contact's iOS call-confirmation prompt opens. You must confirm to dial; the app cannot silently place a call or confirm that one connected.
+
+**This is not reliable crash detection or an emergency-response service.** Phone drops can trigger the unvalidated rule; actual crashes may be missed. Monitoring stops when the app is locked, backgrounded or closed. Sound depends on volume/audio output, restoration can fail, and placing a call needs phone service. Sensor readings stay on the device. No real emergency calls or crash tests were performed. Use the phone's supported emergency features for actual emergency protection. See [Build 55 details](docs/BUILD55.md).
 
 ## What you need
 

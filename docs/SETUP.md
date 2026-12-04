@@ -4,17 +4,17 @@ Allow time for the first setup. You will need your iPhone, a compatible computer
 
 ## 1. Download the app file
 
-On your computer, open the [Roam Control release page](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.6).
+On your computer, open the [Roam Control release page](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.7).
 
 1. Scroll to **Assets** and expand it.
-2. Download **Roam-Control-Build37.ipa**.
+2. Download **Roam-Control-Build55.ipa**.
 3. Keep it in Downloads so you can find it in the installer.
 
 The Source code ZIP and TAR files are for developers. Choose the **.ipa** file to install the app.
 
 ## Download and open iloader on Windows
 
-You can install Roam Control on an iPhone using a Windows laptop; no Mac is needed for installation. Roam Control runs on the iPhone, while iloader on Windows signs and installs it. Use the same **Roam-Control-Build37.ipa** linked above. The Windows-to-iPhone process follows the official tools’ supported setup; it has not yet been tested end to end by this project on Windows hardware.
+You can install Roam Control on an iPhone using a Windows laptop; no Mac is needed for installation. Roam Control runs on the iPhone, while iloader on Windows signs and installs it. Use the same **Roam-Control-Build55.ipa** linked above. The Windows-to-iPhone process follows the official tools’ supported setup; it has not yet been tested end to end by this project on Windows hardware.
 
 1. Use a supported 64-bit Windows computer. The [official Windows prerequisites](https://docs.sidestore.io/docs/installation/prerequisites.html) exclude 32-bit Windows and Windows 10 on ARM. Roam Control itself requires iOS 17.4 or later.
 2. Install iTunes using the Apple download link in those prerequisites. It supplies Apple’s device-connection software. If your iPhone is not detected, the guide also suggests Apple Devices as an alternative.
@@ -23,7 +23,7 @@ You can install Roam Control on an iPhone using a Windows laptop; no Mac is need
 5. Connect your iPhone with a USB cable that supports data, unlock it, and approve **Trust This Computer** on the phone. Enter the phone’s passcode if requested.
 6. Confirm iloader lists your iPhone. Sign in to your Apple Account inside iloader and enter verification codes there when prompted. This is separate from your Roam Control account.
 7. Select your iPhone and choose **Install SideStore (Stable)**. Continue with **2. Install SideStore and prepare this iPhone** below to complete trust, Developer Mode, LocalDevVPN, SideStore sign-in and its first refresh.
-8. Return to iloader, select the same phone, click **Import IPA**, and choose **Roam-Control-Build37.ipa** from Downloads. Wait for installation to finish.
+8. Return to iloader, select the same phone, click **Import IPA**, and choose **Roam-Control-Build55.ipa** from Downloads. Wait for installation to finish.
 9. Open Roam Control on the iPhone, sign up or sign in, and follow **5. Connect LocalDevVPN** and **6. Import this iPhone’s pairing record** below. **Import with SideStore** transfers the record on the phone; you do not need AirDrop or a Mac-generated file.
 10. Complete the fixed-pin and **Stop & Restore** test below before starting a moving route. Submit the destination check-in while internet is available, before any airplane-mode handoff prompts.
 
@@ -73,7 +73,7 @@ Using iloader on your computer:
 1. Keep the iPhone connected and unlocked.
 2. Select your iPhone in iloader.
 3. Click **Import IPA**.
-4. Choose **Roam-Control-Build37.ipa** from Downloads.
+4. Choose **Roam-Control-Build55.ipa** from Downloads.
 5. Follow the signing and installation prompts.
 6. Wait for iloader to report success.
 7. Find **Roam Control** in the iPhone’s App Library.
@@ -99,7 +99,8 @@ The account-enabled beta requires internet access to sign in and check account s
 3. Read the account and follow-policy notice before creating an account. Registration is immediate; this version does not verify email ownership or provide email password reset.
 4. Enable **Stay logged in** if you want the app to remember your session securely on this iPhone.
 5. For an existing account, select **Sign in**. Use your Roam Control credentials here, not the Apple Account used to install the IPA.
-6. The profile button is on the right side beneath the map controls. Its red number shows unread messages. Open **Inbox** to read them. Swiping away a message alert keeps the unread count. Messages arrive while the app is open/online or when reopened, not as lock-screen push notifications.
+6. Save an emergency-contact name and number when prompted. This is required for new and existing accounts on each iPhone; the contact stays on that phone and is not sent to the owner. You can change it later under **SOS / Emergency**.
+7. The profile button is on the right side beneath the map controls. Its red number shows unread messages. Open **Inbox** to read them. Swiping away a message alert keeps the unread count. Messages arrive while the app is open/online or when reopened, not as lock-screen push notifications.
 
 The owner can view registered usernames, emails and submitted social handles, send private inbox messages, and permanently delete accounts across devices. Passwords are not visible to the owner. TikTok follows are not automatically checked. Owner sign-in is reserved for the builder; regular users leave that switch off.
 
@@ -141,10 +142,10 @@ If the fixed pin fails, resolve setup before starting a moving route.
 1. Start a fixed pin at your desired origin if you want the trip to begin there.
 2. Select the destination on the main map.
 3. Expand **Route planning**. The active simulated location is the default origin, and the selected pin is the destination.
-4. Choose **Driving**, **Walking**, or **Cycling**.
+4. Choose **Driving**, **Walking**, **Cycling**, or **Bus simulation**. Bus simulation uses a road route with fictional stops and waits, not real transit services or timetables.
 5. Set the departure time and review the speed settings.
 6. Tap **Preview route** and inspect the route on the map.
-7. Tap **Start driving**, **Start walking**, or **Start cycling**, then submit the destination check-in while online.
+7. Tap the matching **Start** button, then submit the destination check-in while online.
 8. For a future departure, choose **Keep my real location** or **Hold the route origin**.
 9. Use **Pause / Resume** during playback or **Stop & Restore** to end it.
 
@@ -163,7 +164,7 @@ Install a newer IPA over the existing app using the same signing account to reta
 | IPA downloaded but app missing | Finish signing and installation in iloader or SideStore. Downloading alone does not install an iPhone app. |
 | App will not open | Check developer trust, Developer Mode, and signing expiry. |
 | Pairing import fails | Use a current remote-pairing record for this exact iPhone and confirm SideStore works. |
-| InvalidUtf8AsciiStream or another parsing error | Record the exact error and how you imported the pairing record. Do not upload the pairing file. |
+| InvalidUtf8AsciiStream or another pairing parsing error | Update to Build 55, which normalizes saved/imported pairing files to XML. If it persists, replace the pairing record with a fresh record for this exact iPhone. Do not upload the pairing file. |
 | Start location or route fails | Check LocalDevVPN, the setup status, and a fixed pin first. |
 | Another app shows an old pin | Allow it time to refresh. Confirm the current location in Apple Maps on the same phone. |
 | Real location does not return | Use Stop & Restore. If restoration cannot be confirmed, disconnect LocalDevVPN or restart the phone, then check again. |
@@ -204,3 +205,10 @@ Enable **Stay logged in** when signing in. Valid sessions automatically renew pe
 Build 37 retains saved login during unrecognized gateway/access errors instead of treating every HTTP 401/403 as account revocation. Confirmed invalid sessions still sign out. If you reinstall or re-sign, use the same signing Apple Account and install over the existing app; a different signing identity/bundle can make the old Keychain record unavailable.
 
 Apple's separate seven-day signing expiry still requires SideStore refresh. It cannot be extended by the Roam Control account server. See the [SideStore FAQ](https://docs.sidestore.io/docs/faq).
+
+
+## Optional experimental impact alerts
+
+After saving your required emergency contact, open **SOS / Emergency** and read the **Experimental impact alert** section. It is off by default and separate from location-sharing consent. Enabling it allows foreground accelerometer monitoring while spoofing. A high spike requests restoration and shows a 10-second beep warning; **I’m okay** cancels it. If not cancelled, the app opens the saved contact’s iOS call-confirmation prompt. You must confirm before a call is placed.
+
+This unvalidated heuristic can trigger on dropped phones and miss crashes. It does not monitor while locked, closed or backgrounded. Sound, sensor data, developer connectivity and phone service can fail. Use the phone’s supported emergency features for actual emergency protection. Sensor samples and the saved contact are not uploaded to the owner. See [Build 55](BUILD55.md) for details and testing limitations.

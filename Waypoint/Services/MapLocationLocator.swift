@@ -16,11 +16,12 @@ import Combine
     func locate() {
         guard !locating else { return }
         coordinate = nil; message = nil; locating = true
-        requestIfAuthorized()
         deadline = Task {
             do { try await Task.sleep(for: .seconds(20)) } catch { return }
             if locating { fail("Could not find a current location. Try again outdoors or check Location Services.") }
         }
+        // A synchronous permission denial can now cancel the deadline created above.
+        requestIfAuthorized()
     }
     private func requestIfAuthorized() {
         switch manager.authorizationStatus {

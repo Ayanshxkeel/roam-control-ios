@@ -7,7 +7,7 @@ struct CommunityMapView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     var body: some View {
-        NavigationStack {
+        GlassNavigationStack {
             Group {
                 if accounts.canUseCommunity && !accounts.needsCommunityRetentionConsent {
                     ProgressView("Opening Community map…").task { onAccessGranted() }

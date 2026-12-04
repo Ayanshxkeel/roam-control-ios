@@ -1,6 +1,23 @@
 import MapKit
 
 enum RouteGeometry {
+    static func coordinate(_ line: MKPolyline, fraction: Double) -> CLLocationCoordinate2D? {
+        guard line.pointCount > 1, fraction.isFinite else { return nil }
+        let points = line.points(), count = line.pointCount
+        let length = (1..<count).reduce(0.0) { $0 + points[$1 - 1].distance(to: points[$1]) }
+        guard length.isFinite, length > 0 else { return points[0].coordinate }
+        var remaining = min(1, max(0, fraction)) * length
+        for index in 1..<count {
+            let a = points[index - 1], b = points[index], segment = a.distance(to: b)
+            if segment > 0, remaining <= segment {
+                let t = remaining / segment
+                return MKMapPoint(x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t).coordinate
+            }
+            remaining -= segment
+        }
+        return points[count - 1].coordinate
+    }
+
     /// Project the current location onto the nearest segment of the displayed route.
     static func covered(_ line: MKPolyline, to coordinate: CLLocationCoordinate2D) -> MKPolyline? {
         guard line.pointCount > 1 else { return nil }

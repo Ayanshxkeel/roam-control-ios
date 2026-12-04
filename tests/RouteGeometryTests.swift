@@ -15,6 +15,13 @@ import MapKit
         let end = RouteGeometry.covered(line, to: p[2].coordinate)!
         precondition(abs(end.points()[end.pointCount - 1].y - p[2].y) < 0.01)
         precondition(RouteGeometry.covered(MKPolyline(points: [p[0]], count: 1), to: midway) == nil)
+        precondition(RouteGeometry.coordinate(line, fraction: -.infinity) == nil)
+        precondition(RouteGeometry.coordinate(MKPolyline(points: [p[0]], count: 1), fraction: 0.5) == nil)
+        let first = MKMapPoint(RouteGeometry.coordinate(line, fraction: -1)!)
+        let last = MKMapPoint(RouteGeometry.coordinate(line, fraction: 2)!)
+        precondition(first.distance(to: p[0]) < 0.01 && last.distance(to: p[2]) < 0.01)
+        let midpoint = MKMapPoint(RouteGeometry.coordinate(line, fraction: 0.25)!)
+        precondition(midpoint.x > p[0].x && midpoint.x < p[1].x && abs(midpoint.y - p[0].y) < 0.01)
         print("PASS: travelled-road projection, return route, arrival and empty geometry")
     }
 }

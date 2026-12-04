@@ -5,16 +5,16 @@ struct MessageArrivalBanner: View {
     let openInbox: () -> Void
     var body: some View {
         if let message = accounts.pendingMessage {
-            SwipeDismissBanner(onDismiss: { withAnimation { accounts.dismissPendingAlerts() } }) {
+            SwipeDismissBanner(onDismiss: { accounts.dismissPendingAlerts() }) {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Label(message.is_safety_report == true ? "New destination report" : accounts.unreadMessages.count == 1 ? "New message" : "\(accounts.unreadMessages.count) unread messages", systemImage: "bell.badge.fill").font(.headline)
                         Spacer()
-                        Button { withAnimation { accounts.dismissPendingAlerts() } } label: { Image(systemName: "xmark") }.accessibilityLabel("Dismiss message alert, keep unread")
+                        Button { accounts.dismissPendingAlerts() } label: { Image(systemName: "xmark") }.accessibilityLabel("Dismiss message alert, keep unread")
                     }
                     Text(message.body).font(.subheadline).lineLimit(4)
                     Button("Open inbox", action: openInbox).font(.subheadline.bold())
-                }.padding(14).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
+                }.padding(14).modifier(NotificationGlassPanel(cornerRadius: 18))
             }
             .id(message.id)
             .padding(.horizontal, 12).padding(.top, 6)
@@ -28,8 +28,8 @@ struct MessageInboxView: View {
     @EnvironmentObject private var accounts: AccountStore
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        NavigationStack {
-            List {
+        GlassNavigationStack {
+            GlassList {
                 if !profileError.isEmpty { Text(profileError).foregroundStyle(.orange) }
                 if !accounts.inboxError.isEmpty { Text(accounts.inboxError).foregroundStyle(.orange) }
                 if accounts.messages.isEmpty {

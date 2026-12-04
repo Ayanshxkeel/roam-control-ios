@@ -10,8 +10,8 @@ struct MapOptionsView: View {
     let action: (Action) -> Void
     @Environment(\.dismiss) private var dismiss
     var body: some View {
-        NavigationStack {
-            Form {
+        GlassNavigationStack {
+            GlassForm {
                 Picker("Map style", selection: $mapAppearance) {
                     ForEach(["Standard", "Satellite", "Hybrid"], id: \.self) { Text($0).tag($0) }
                 }
@@ -19,7 +19,7 @@ struct MapOptionsView: View {
                     Label("Classic", systemImage: "mappin.circle.fill").tag("mappin.circle.fill")
                     Label("Glowing orb", systemImage: "circle.fill").tag("circle.fill")
                     Label("Car", systemImage: "car.fill").tag("car.fill")
-                    Label("Bus / transit", systemImage: "bus.fill").tag("bus.fill")
+                    Label("Bus simulation", systemImage: "bus.fill").tag("bus.fill")
                     Label("Plane", systemImage: "airplane").tag("airplane")
                     Label("Bike", systemImage: "bicycle").tag("bicycle")
                     Label("Walking", systemImage: "figure.walk").tag("figure.walk")
@@ -30,7 +30,7 @@ struct MapOptionsView: View {
                 .onChange(of: pinAppearance) { _, symbol in
                     if TravelPin.mode(for: symbol) != nil { action(.travel(symbol)) }
                 }
-                Text("Walking, bike, car and plane icons open the matching planner. Bus opens Apple Maps transit directions; in-app timetable playback is not available yet. These icons change Roam Control only, not Snapchat or Life360.").font(.caption).foregroundStyle(.secondary)
+                Text("Walking, bike, car and plane icons open the matching planner. Bus opens a fictional road route with generated stops and waits inside the app; it is not a real transit service. These icons change Roam Control only, not Snapchat or Life360.").font(.caption).foregroundStyle(.secondary)
                 if !canChangeTravelMode { Text("Stop the active route before changing travel mode.").font(.caption) }
                 Toggle("Driving camera (3D)", isOn: $drivingPOV)
                 Button("Zoom to selected pin") { action(.zoom) }

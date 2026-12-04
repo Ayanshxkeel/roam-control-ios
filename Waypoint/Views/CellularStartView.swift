@@ -21,16 +21,16 @@ struct CellularStartView: View {
     ]
 
     var body: some View {
-        NavigationStack {
+        GlassNavigationStack {
             ScrollView {
-                VStack(spacing: 26) {
+                VStack(spacing: 18) {
                     progressDots
 
-                    VStack(spacing: 20) {
+                    VStack(spacing: 14) {
                         Image(systemName: presentation.symbol)
-                            .font(.system(size: 38, weight: .semibold))
+                            .font(.system(size: 30, weight: .semibold))
                             .foregroundStyle(presentation.color)
-                            .frame(width: 84, height: 84)
+                            .frame(width: 64, height: 64)
                             .background(presentation.color.opacity(0.12), in: Circle())
                             .contentTransition(.symbolEffect(.replace))
                             .accessibilityHidden(true)
@@ -59,9 +59,9 @@ struct CellularStartView: View {
                         .frame(maxWidth: 480)
                 }
                 .frame(maxWidth: .infinity)
-                .padding(.horizontal, 24)
-                .padding(.top, 30)
-                .padding(.bottom, 36)
+                .padding(.horizontal, 18)
+                .padding(.top, 16)
+                .padding(.bottom, 20)
             }
             .navigationTitle(model.isLaunchingOnWiFi ? "Start Spoofing" : "Start on Mobile Data")
             .navigationBarTitleDisplayMode(.inline)

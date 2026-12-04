@@ -24,17 +24,14 @@ extension MapSpoofView {
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 10)
-        .background(.thickMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .modifier(NotificationGlassPanel(cornerRadius: 16))
         .shadow(color: .black.opacity(0.15), radius: 10, y: 4)
-        .gesture(DragGesture(minimumDistance: 15).onEnded { value in
-            if value.translation.height < -25 { dismissEventBanner() }
-        })
         .accessibilityElement(children: .contain)
     }
 
     func dismissEventBanner() {
         eventDismissTask?.cancel()
-        withAnimation { displayedEvent = nil }
+        displayedEvent = nil
     }
 
     func activeBanner(_ coordinate: SelectedCoordinate) -> some View {
@@ -49,10 +46,7 @@ extension MapSpoofView {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
-        .background(.regularMaterial, in: Capsule())
-        .gesture(DragGesture(minimumDistance: 15).onEnded { value in
-            if value.translation.height < -25 { withAnimation { activeBannerDismissed = true } }
-        })
+        .modifier(NotificationGlassPanel(cornerRadius: 22))
         .accessibilityAction(named: "Dismiss status") { activeBannerDismissed = true }
         .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
     }
@@ -104,9 +98,7 @@ extension MapSpoofView {
         guard let event else { return }
         eventDismissTask?.cancel()
 
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
-            displayedEvent = event
-        }
+        displayedEvent = event
 
         eventDismissTask = Task {
             let duration: TimeInterval
@@ -120,9 +112,7 @@ extension MapSpoofView {
             }
             try? await Task.sleep(for: .seconds(duration))
             guard !Task.isCancelled, displayedEvent?.id == event.id else { return }
-            withAnimation(.easeOut(duration: 0.22)) {
-                displayedEvent = nil
-            }
+            displayedEvent = nil
         }
     }
 

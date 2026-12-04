@@ -21,6 +21,7 @@ ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS latitude double precision;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS longitude double precision;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS is_spoofing boolean NOT NULL DEFAULT false;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS location_updated_at timestamptz;
+ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS suspended_until timestamptz;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS community_enabled boolean NOT NULL DEFAULT false;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS community_blocked boolean NOT NULL DEFAULT false;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS community_keep_for_owner boolean NOT NULL DEFAULT false;
@@ -52,7 +53,7 @@ END $$;
 CREATE INDEX IF NOT EXISTS roam_safety_user ON roam_safety_reports(account_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS roam_limits (bucket text NOT NULL,window_id bigint NOT NULL,count int NOT NULL,PRIMARY KEY(bucket,window_id));
 `;
-const fields=`id,username,email,tiktok,instagram,referral_source,referral_handle,profile_photo,share_location,community_enabled,community_blocked,community_keep_for_owner,last_seen,CASE WHEN share_location THEN latitude ELSE NULL END AS latitude,CASE WHEN share_location THEN longitude ELSE NULL END AS longitude,CASE WHEN share_location THEN is_spoofing ELSE false END AS is_spoofing,CASE WHEN share_location THEN location_updated_at ELSE NULL END AS location_updated_at,(app_active AND last_seen > now() - interval '45 seconds') AS is_active,false AS is_owner`;
+const fields=`suspended_until,id,username,email,tiktok,instagram,referral_source,referral_handle,profile_photo,share_location,community_enabled,community_blocked,community_keep_for_owner,last_seen,CASE WHEN share_location THEN latitude ELSE NULL END AS latitude,CASE WHEN share_location THEN longitude ELSE NULL END AS longitude,CASE WHEN share_location THEN is_spoofing ELSE false END AS is_spoofing,CASE WHEN share_location THEN location_updated_at ELSE NULL END AS location_updated_at,(app_active AND last_seen > now() - interval '45 seconds') AS is_active,false AS is_owner`;
 const owner=()=>({id:'00000000-0000-4000-8000-000000000001',username:'Owner',email:process.env.ROAM_OWNER_EMAIL,tiktok:'',instagram:'',is_owner:true});
 function photo(value){
  check(typeof value==='string'&&value.length<=80000,'Photo is too large. Choose a smaller photo.');
@@ -153,6 +154,11 @@ export function createHandler(db=pool){
     return reply(200,{profile,messages});
    }
    if(b.action==='safety-submit'){
+    if(session.account_id!==null){
+     const {rows:[account]}=await db.query('SELECT suspended_until FROM roam_accounts WHERE id=$1',[session.account_id]);
+     check(!account?.suspended_until||new Date(account.suspended_until)<=new Date(),'Your account is temporarily suspended.',403);
+    }
+
     check(typeof b.request_id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.request_id),'Invalid submission request.');
     const destination=typeof b.destination==='string'?b.destination.trim():'';
     check(destination.length>=3&&destination.length<=1000,'Enter your actual destination (3–1,000 characters).');
@@ -252,6 +258,11 @@ export function createHandler(db=pool){
     return reply(200,{ok:true,sent_count:result.sent_count});
    }
    check(typeof b.id==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(b.id),'Invalid account.');
+   if(b.action==='suspend'){
+    check(typeof b.hours==='number'&&Number.isFinite(b.hours)&&b.hours>0&&b.hours<=87600,'Enter hours greater than zero, up to 87600.');
+    const result=await db.query("UPDATE roam_accounts SET suspended_until=now()+($2 * interval '1 hour') WHERE id=$1 RETURNING id",[b.id,b.hours]);
+    check(result.rowCount,'Account not found.',404);return reply(200,{ok:true});
+   }
    if(b.action==='delete'){
     const result=await db.query('DELETE FROM roam_accounts WHERE id=$1',[b.id]);check(result.rowCount,'Account not found.',404);
     return reply(200,{ok:true});

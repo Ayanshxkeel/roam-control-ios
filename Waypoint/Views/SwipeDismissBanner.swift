@@ -1,44 +1,74 @@
 import SwiftUI
 
-/// Follows the finger upward, dismisses on a deliberate swipe/flick, springs back otherwise.
+/// Moves just the notice: no glass opacity animation or animated map-layout transaction.
 struct SwipeDismissBanner<Content: View>: View {
     let onDismiss: () -> Void
     @ViewBuilder let content: () -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var offset: CGFloat = 0
+    @State private var height: CGFloat = 80
     @State private var exiting = false
     @State private var removal: Task<Void, Never>?
 
     var body: some View {
         content()
+            .background { GeometryReader { proxy in Color.clear.preference(key: BannerHeightKey.self, value: proxy.size.height) } }
+            .onPreferenceChange(BannerHeightKey.self) { height = $0 }
             .offset(y: offset)
-            .opacity(exiting ? 0 : max(0.4, 1 - Double(abs(offset)) / 300))
             .contentShape(Rectangle())
+            .allowsHitTesting(!exiting)
             .simultaneousGesture(
                 DragGesture(minimumDistance: 8, coordinateSpace: .global)
                     .onChanged { value in
                         guard !exiting, abs(value.translation.height) > abs(value.translation.width) else { return }
-                        offset = min(0, value.translation.height)
+                        offset = BannerSwipe.dragOffset(y: value.translation.height)
                     }
                     .onEnded { value in
                         guard !exiting else { return }
-                        let upward = value.translation.height < -35
-                        let flick = value.translation.height < -10 && value.predictedEndTranslation.height < -100
-                        if abs(value.translation.height) > abs(value.translation.width), upward || flick { dismiss() }
-                        else { withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) { offset = 0 } }
+                        if BannerSwipe.shouldDismiss(x: value.translation.width, y: value.translation.height, predictedY: value.predictedEndTranslation.height) { dismiss() }
+                        else { withAnimation(.spring(response: 0.28, dampingFraction: 0.88)) { offset = 0 } }
                     }
             )
             .accessibilityAction(named: "Dismiss notice") { dismiss() }
+            .onAppear {
+                removal?.cancel(); removal = nil
+                var transaction = Transaction(animation: nil)
+                transaction.disablesAnimations = true
+                withTransaction(transaction) { offset = 0; exiting = false }
+            }
             .onDisappear { removal?.cancel() }
+    }
+    private func removeWithoutLayoutAnimation() {
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { onDismiss() }
     }
     private func dismiss() {
         guard !exiting else { return }
-        if reduceMotion { onDismiss(); return }
-        withAnimation(.easeOut(duration: 0.2)) { offset = -180; exiting = true }
-        removal = Task { @MainActor in
-            do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
-            guard !Task.isCancelled else { return }
-            onDismiss()
+        exiting = true
+        if reduceMotion { removeWithoutLayoutAnimation(); return }
+        withAnimation(.easeOut(duration: BannerSwipe.animationSeconds)) {
+            offset = BannerSwipe.exitOffset(height: height)
         }
+        removal = Task { @MainActor in
+            do { try await Task.sleep(for: .seconds(BannerSwipe.animationSeconds)) } catch { return }
+            guard !Task.isCancelled else { return }
+            removeWithoutLayoutAnimation()
+        }
+    }
+}
+
+private struct BannerHeightKey: PreferenceKey {
+    static var defaultValue: CGFloat = 80
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+/// Frosted glass stays translucent while moving without a native glass morph/fade pass.
+struct NotificationGlassPanel: ViewModifier {
+    var cornerRadius: CGFloat = 16
+    func body(content: Content) -> some View {
+        content
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: cornerRadius, style: .continuous).strokeBorder(.white.opacity(0.18), lineWidth: 0.5).allowsHitTesting(false))
     }
 }

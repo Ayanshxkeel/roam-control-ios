@@ -8,7 +8,7 @@ extension AppModel {
 
     func startSimulationSession(at coordinate: SelectedCoordinate) async -> UUID? {
         let generation = simulationGeneration
-        guard cellularLaunchOperationID == nil else { return nil }
+        guard cellularLaunchOperationID == nil, !stopCoordinator.isRunning else { return nil }
         guard !Task.isCancelled else { return nil }
         guard coordinate.isValid else {
             presentError(title: "Invalid Location", message: "Choose a valid point on the map.")
@@ -18,7 +18,7 @@ extension AppModel {
         if !isReady {
             await prepareDevice()
         }
-        guard !Task.isCancelled, generation == simulationGeneration else { return nil }
+        guard !Task.isCancelled, generation == simulationGeneration, !stopCoordinator.isRunning else { return nil }
         guard isReady else {
             isSetupPresented = true
             return nil
@@ -47,7 +47,7 @@ extension AppModel {
         var createdSession: UUID?
         do {
             try await bridge.setLocation(coordinate)
-            guard !Task.isCancelled, generation == simulationGeneration else {
+            guard !Task.isCancelled, generation == simulationGeneration, !stopCoordinator.isRunning else {
                 try await bridge.clearLocation()
                 if let previousSessionID { SimulationNotificationMonitor.shared.endSession(previousSessionID) }
                 simulationSessionID = nil; simulatedCoordinate = nil
@@ -106,7 +106,8 @@ extension AppModel {
     }
 
     func updateRoutePosition(_ coordinate: SelectedCoordinate, session: UUID) async -> Bool {
-        guard simulationSessionID == session, !isChangingSimulation,
+        let generation = simulationGeneration
+        guard simulationSessionID == session, !isChangingSimulation, !stopCoordinator.isRunning,
               !cellularHandoffState.pausesLocationWrites else { return false }
         resendTask?.cancel()
         resendTask = nil
@@ -114,6 +115,13 @@ extension AppModel {
         defer { isChangingSimulation = false }
         do {
             try await bridge.setLocation(coordinate)
+            guard generation == simulationGeneration, simulationSessionID == session, !stopCoordinator.isRunning else {
+                // A native call cannot be interrupted. If Stop timed out while it was running,
+                // restore as soon as that late write completes instead of reviving playback.
+                isChangingSimulation = false
+                if simulationSessionID == session { await stopSimulation(expectedSession: session) }
+                return false
+            }
             simulatedCoordinate = coordinate
             SimulationNotificationMonitor.shared.recordHeartbeat(for: session)
             return true
@@ -128,14 +136,20 @@ extension AppModel {
     func stopSimulation(expectedSession: UUID? = nil) async {
         if let expectedSession, simulationSessionID != expectedSession { return }
         guard cellularLaunchOperationID == nil else { return }
-        simulationGeneration = UUID()
-        let stoppingAlready = isStoppingSimulation
+        await stopCoordinator.run { [self] in
+            simulationGeneration = UUID()
+            resendTask?.cancel(); resendTask = nil
+            await performStopSimulation(expectedSession: expectedSession)
+        }
+    }
+
+    private func performStopSimulation(expectedSession: UUID?) async {
         let idle = await SimulationStopGate.waitUntilIdle { self.isChangingSimulation || self.isStoppingSimulation }
         guard idle else {
-            presentError(title: "Restore Is Still Waiting", message: "A device operation did not finish. Disconnect LocalDevVPN or restart the phone, then verify your real location in Maps.")
+            presentError(title: "Restore Is Still Waiting", message: "A device operation did not finish. Restoration will retry when a pending route write returns. Disconnect LocalDevVPN or restart the phone, then verify your real location in Maps.")
             return
         }
-        guard !stoppingAlready, !isStoppingSimulation, cellularLaunchOperationID == nil else { return }
+        guard !isStoppingSimulation, cellularLaunchOperationID == nil else { return }
         if let expectedSession, simulationSessionID != expectedSession { return }
 
         cancelCellularHandoffWork(resetState: true)
@@ -174,7 +188,7 @@ extension AppModel {
     }
 
     func beginResendLoop(for sessionID: UUID) {
-        guard simulationSessionID == sessionID, simulatedCoordinate != nil else { return }
+        guard simulationSessionID == sessionID, simulatedCoordinate != nil, !stopCoordinator.isRunning else { return }
         guard !cellularHandoffState.pausesLocationWrites else { return }
         resendTask?.cancel()
         resendTask = Task { [weak self] in
@@ -184,6 +198,7 @@ extension AppModel {
                       let self,
                       !self.cellularHandoffState.pausesLocationWrites,
                       self.simulationSessionID == sessionID,
+                      !self.stopCoordinator.isRunning,
                       let coordinate = self.simulatedCoordinate else {
                     return
                 }

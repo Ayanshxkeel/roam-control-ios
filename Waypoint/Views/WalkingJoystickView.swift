@@ -30,7 +30,7 @@ struct WalkingJoystickView: View {
             coordinateReadout
             Text(status).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
         }
-        .padding(12).frame(width: 244)
+        .padding(8).frame(width: 228)
         .modifier(ClearGlassPanel(cornerRadius: 24))
         .overlay(RoundedRectangle(cornerRadius: 24).stroke(.white.opacity(0.25)))
         .sheet(isPresented: $safetyPresented, onDismiss: { if approved { start() } }) {
@@ -58,10 +58,10 @@ struct WalkingJoystickView: View {
             Circle().fill(.cyan.gradient).frame(width: 38, height: 38).shadow(color: .cyan.opacity(0.3), radius: 4).offset(direction)
         }
         .font(.system(size: 9, weight: .medium))
-        .frame(width: 120, height: 120).contentShape(Circle())
+        .frame(width: 112, height: 112).contentShape(Circle())
         .highPriorityGesture(DragGesture(minimumDistance: 0).onChanged { value in
             guard task != nil, session != nil, !nudging, phase == .active else { return }
-            let x = value.location.x - 60, y = value.location.y - 60
+            let x = value.location.x - 56, y = value.location.y - 56
             let distance = hypot(x,y), scale = distance > radius ? radius/distance : 1
             direction = CGSize(width: x*scale, height: y*scale)
         }.onEnded { _ in hold() })

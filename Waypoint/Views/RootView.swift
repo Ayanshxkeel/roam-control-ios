@@ -19,13 +19,13 @@ struct RootView: View {
             MapSpoofView(openSupport: { showingSupport = true })
         }
         .sheet(isPresented: $model.isSetupPresented) {
-            NavigationStack {
+            GlassNavigationStack {
                 SetupView()
             }
         }
         .sheet(isPresented: $showingSupport) {
-            NavigationStack {
-                Form {
+            GlassNavigationStack {
+                GlassForm {
                     Section("Support the builder for $0.99") {
                         Text("ayanshxkeel@gmail.com").textSelection(.enabled)
                     }

@@ -167,6 +167,13 @@ test('cross-device sessions, owner access, messages and deletion',async()=>{
  assert.ok(!(await call({action:'inbox'},b.token)).messages.some(m=>m.is_safety_report));
  assert.equal((await call({...reportRequest,request_id:'00000000-0000-4000-8000-000000000457'},o.token)).status,200);
  assert.equal((await call({action:'inbox'},o.token)).messages.length,2);
+ assert.equal((await call({action:'suspend',id:b.profile.id,hours:2},b.token)).status,403);
+ for(const hours of [0,-1,'2',87601]) assert.equal((await call({action:'suspend',id:b.profile.id,hours},o.token)).status,400);
+ assert.equal((await call({action:'suspend',id:b.profile.id,hours:2},o.token)).status,200);
+ assert.ok(new Date((await call({action:'status'},b.token)).profile.suspended_until)>new Date());
+ assert.equal((await call({...reportRequest,request_id:'00000000-0000-4000-8000-000000000458'},b.token)).status,403);
+ await db.query("UPDATE roam_accounts SET suspended_until=now()-interval '1 second' WHERE id=$1",[b.profile.id]);
+ assert.equal((await call(reportRequest,b.token)).status,200,'Expired suspension permits spoof check-in again');
  await call({action:'delete',id:b.profile.id},o.token);
  assert.equal((await call({action:'inbox'},o.token)).messages.length,1,'Deleting a user deletes their destination reports');
  await call({action:'signout'},o.token);assert.equal((await call({action:'list'},o.token)).status,401);

@@ -7,6 +7,7 @@ struct MapSpoofView: View {
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var accounts: AccountStore
     @EnvironmentObject var sharingTracker: SharedLocationTracker
+    @State var communityMode = false
     @State var communityDidFrame = false
     @State var mapHasUserSelection = false
     @Environment(\.scenePhase) var phase

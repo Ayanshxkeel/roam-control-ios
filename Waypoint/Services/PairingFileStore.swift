@@ -11,6 +11,13 @@ enum PairingFileStore {
         FileManager.default.fileExists(atPath: fileURL.path)
     }
 
+    static func normalizeSavedRecord() throws {
+        guard exists else { return }
+        let data = try Data(contentsOf: fileURL)
+        let normalized = try PairingPayload.normalizedXML(data)
+        if normalized != data { try replace(with: normalized) }
+    }
+
     static func importFile(at sourceURL: URL) throws {
         let didAccess = sourceURL.startAccessingSecurityScopedResource()
         defer {
@@ -39,7 +46,7 @@ enum PairingFileStore {
             withIntermediateDirectories: true,
             attributes: [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication]
         )
-        try data.write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try PairingPayload.normalizedXML(data).write(to: fileURL, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
         try? manager.setAttributes([.posixPermissions: 0o600], ofItemAtPath: fileURL.path)
         var protectedURL = fileURL
         var resourceValues = URLResourceValues()

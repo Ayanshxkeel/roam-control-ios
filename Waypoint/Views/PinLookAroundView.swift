@@ -16,7 +16,7 @@ struct PinLookAroundView: View {
     private var target: SelectedCoordinate? { followsCurrent ? model.simulatedCoordinate : selectedPin }
 
     var body: some View {
-        NavigationStack {
+        GlassNavigationStack {
             VStack(spacing: 12) {
                 if let scene {
                     LookAroundPreview(initialScene: scene).id(sceneID)

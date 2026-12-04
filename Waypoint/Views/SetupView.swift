@@ -21,7 +21,7 @@ struct SetupView: View {
     ]
 
     var body: some View {
-        List {
+        GlassList {
             Section("Safety & recovery") {
                 NavigationLink("Emergency contact & restore") { EmergencyContactView() }
                 Text("If iOS says Roam Control is no longer available, refresh its signing in SideStore, or reinstall the IPA over the existing app with the same Apple Account using iloader. Do not delete the app first. This launch error cannot be fixed from inside an expired app.").font(.caption).foregroundStyle(.secondary)

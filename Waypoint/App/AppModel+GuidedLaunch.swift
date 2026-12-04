@@ -32,7 +32,7 @@ extension AppModel {
     }
 
     private func beginGuidedLaunch(at coordinate: SelectedCoordinate, route: GuidedLaunchRoute) {
-        guard coordinate.isValid,
+        guard coordinate.isValid, !stopCoordinator.isRunning,
               simulatedCoordinate == nil,
               !isChangingSimulation,
               !isPreparing,

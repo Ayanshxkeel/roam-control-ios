@@ -6,8 +6,8 @@ struct SocialUpdatesView: View {
         ZStack {
             LinearGradient(colors: [.cyan.opacity(0.28), .indigo.opacity(0.22), .clear], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    Image(systemName: "megaphone.fill").font(.system(size: 52)).foregroundStyle(.cyan).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 16) {
+                    Image(systemName: "megaphone.fill").font(.system(size: 38)).foregroundStyle(.cyan).accessibilityHidden(true)
                     Text("Stay in the loop").font(.largeTitle.bold())
                     Text("Check TikTok or Instagram daily for Roam Control updates.").font(.title3)
                     Text("Follow the builder on social media to stay up to date with the latest features, fixes, and new builds.").foregroundStyle(.secondary)
@@ -21,7 +21,7 @@ struct SocialUpdatesView: View {
                     Button(action: continueToApp) {
                         Text("Continue to Roam Control").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 10)
                     }.buttonStyle(.borderedProminent)
-                }.padding(26).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 30)).padding()
+                }.padding(18).modifier(ClearGlassPanel(cornerRadius: 30)).padding()
             }
         }
     }

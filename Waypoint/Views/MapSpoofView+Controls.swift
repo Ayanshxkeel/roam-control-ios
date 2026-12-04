@@ -2,14 +2,14 @@ import SwiftUI
 
 extension MapSpoofView {
     var controls: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 7) {
             HStack {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Selected location")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Text(String(format: "%.6f, %.6f", selection.latitude, selection.longitude))
-                        .font(.system(.body, design: .monospaced, weight: .medium))
+                        .font(.system(.subheadline, design: .monospaced, weight: .medium))
                         .contentTransition(.numericText())
                 }
 
@@ -29,7 +29,7 @@ extension MapSpoofView {
                 }
             }
 
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Button {
                     pendingSpoofCoordinate = selection
                     approvedSafetyDestination = false
@@ -39,7 +39,8 @@ extension MapSpoofView {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                .foregroundStyle(.black)
+                .controlSize(.regular)
                 .disabled(
                     model.isChangingSimulation ||
                     model.isPreparing ||
@@ -55,7 +56,8 @@ extension MapSpoofView {
                         Label("Stop", systemImage: "location.slash.fill")
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.large)
+                    .tint(.red)
+                    .controlSize(.regular)
                     .disabled(model.isChangingSimulation || model.isCellularLaunchRunning)
                 }
             }
@@ -77,10 +79,13 @@ extension MapSpoofView {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 10)
-        .background(.ultraThinMaterial)
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
+        .tint(MapControlPalette.glowingCyan)
+        .modifier(ClearGlassPanel(cornerRadius: 24))
+        .padding(.horizontal, 8)
+        .padding(.bottom, 6)
     }
 
     @ViewBuilder

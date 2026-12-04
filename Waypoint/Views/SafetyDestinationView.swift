@@ -11,8 +11,8 @@ struct SafetyDestinationView: View {
     @State private var error = ""
 
     var body: some View {
-        NavigationStack {
-            Form {
+        GlassNavigationStack {
+            GlassForm {
                 Section {
                     Label("Before you start spoofing", systemImage: "person.2.shield.checkmark").font(.headline)
                     Text("Please tell a trusted adult and a friend where you will actually be going, in case of an emergency.")
@@ -56,12 +56,15 @@ struct SafetyUserProfileView: View {
     @EnvironmentObject private var accounts: AccountStore
     @Environment(\.dismiss) private var dismiss
     let member: MemberProfile
+    @State private var suspensionPrompt = false
+    @State private var suspensionHours = "24"
+    @State private var warningPrompt = false
     @State private var reports: [SafetyReport] = []
     @State private var loading = true
     @State private var error = ""
     var body: some View {
-        NavigationStack {
-            List {
+        GlassNavigationStack {
+            GlassList {
                 Section("User profile") {
                     ProfileAvatar(photo: member.profile_photo, size: 64)
                     MemberPresenceSummary(member: member)
@@ -70,6 +73,11 @@ struct SafetyUserProfileView: View {
                     if !member.instagram.isEmpty { Text("Instagram: \(member.instagram)") }
                     if let source = member.referral_source { Text("Source: \(source)") }
                     if let handle = member.referral_handle { Text("Social username: \(handle)") }
+                }
+                Section("Owner actions") {
+                    Button("Send warning") { warningPrompt = true }.disabled(accounts.busy)
+                    Button("Suspend account", role: .destructive) { suspensionPrompt = true }.disabled(accounts.busy)
+                    if !accounts.notice.isEmpty { Text(accounts.notice).font(.caption) }
                 }
                 Section("Submitted actual destinations") {
                     Text("User-entered information; not independently verified. These are destination reports, not live GPS readings.").font(.caption).foregroundStyle(.secondary)
@@ -84,6 +92,19 @@ struct SafetyUserProfileView: View {
                     }
                 }
             }
+            .alert("Send destination warning?", isPresented: $warningPrompt) {
+                Button("Send warning") { Task { _ = await accounts.send("Warning: Your previous destination check-in may be missing or inaccurate. Please provide the actual location you plan to travel to before spoofing. Repeated inaccurate submissions may result in a temporary suspension. Contact the owner if this warning is mistaken.", to: member) } }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("This warning will appear in the user's inbox and as an unread notification when they next open the app online.") }
+            .alert("Suspend account", isPresented: $suspensionPrompt) {
+                TextField("Number of hours", text: $suspensionHours).keyboardType(.decimalPad)
+                Button("Suspend", role: .destructive) {
+                    if let hours = Double(suspensionHours), hours > 0, hours <= 87600 {
+                        Task { _ = await accounts.suspend(member, hours: hours) }
+                    } else { accounts.notice = "Enter hours greater than zero, up to 87600." }
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: { Text("Spoofing will be blocked until this duration expires. An online connection is needed to receive the suspension.") }
             .navigationTitle(member.username)
             .toolbar { Button("Done") { dismiss() } }
             .task { await load() }

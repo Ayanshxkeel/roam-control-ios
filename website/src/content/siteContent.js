@@ -7,10 +7,10 @@ import {
 
 export const links = {
   download:
-    "https://github.com/raph559/WaypointApp/releases/latest/download/Waypoint-iOS26-unsigned.ipa",
-  github: "https://github.com/raph559/WaypointApp",
+    "https://github.com/Ayanshxkeel/roam-control-ios/releases/download/v2.0.0-beta.7/Roam-Control-Build55.ipa",
+  github: "https://github.com/Ayanshxkeel/roam-control-ios",
   setup: "#setup",
-  fullSetup: "https://github.com/raph559/WaypointApp#first-time-setup",
+  fullSetup: "https://github.com/Ayanshxkeel/roam-control-ios/blob/main/docs/SETUP.md",
   sideStore: "https://docs.sidestore.io/docs/installation/install",
   altStore: "https://faq.altstore.io/altstore-classic/altserver",
   localDevVPN: "https://apps.apple.com/app/id6755608044",
