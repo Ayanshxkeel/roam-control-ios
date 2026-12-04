@@ -78,12 +78,18 @@ extension MapSpoofView {
                     travelledRouteLine = nil
                     if let line { cameraPosition = .rect(line.boundingMapRect.insetBy(dx: -500, dy: -500)) }
                 })
-            } else {
+            } else if !joystickPresented {
                 controls
             }
         }
+        .overlay(alignment: .bottomLeading) {
+            if joystickPresented {
+                WalkingJoystickView(selected: selection, close: { joystickPresented = false })
+                    .environmentObject(model).environmentObject(accounts)
+                    .padding(.leading, 12).padding(.bottom, 8)
+            }
+        }
         .toolbar(.hidden, for: .navigationBar)
-        .sheet(isPresented: $joystickPresented) { WalkingJoystickView(selected: selection).environmentObject(model).environmentObject(accounts) }
         .sheet(isPresented: $emergencyPresented) { EmergencyContactView().environmentObject(model) }
         .sheet(isPresented: $flightPresented) { FlightPlannerView(origin: model.simulatedCoordinate, destination: selection, showRoute: { plannedRouteLine = $0 }).environmentObject(model).environmentObject(accounts) }
         .sheet(isPresented: $safetyDestinationPresented, onDismiss: startApprovedSpoof) {
@@ -230,6 +236,7 @@ extension MapSpoofView {
         pendingMapAction = nil
         switch action {
         case .travel(let symbol):
+            joystickPresented = false
             guard !routeIsActive, let mode = TravelPin.mode(for: symbol) else { return }
             preferredTravelMode = mode
             if mode == "Flight" {
@@ -438,9 +445,26 @@ extension MapSpoofView {
                     Button { mapOptionsPresented = true; drivingPOV = false; searchFocused = false } label: {
                         Image(systemName: "map.fill").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44).background(.regularMaterial, in: Circle())
                     }.accessibilityLabel("Map controls")
-                    Button { searchFocused = false; isRoutePlannerExpanded = true } label: {
+                    Button { joystickPresented = false; searchFocused = false; isRoutePlannerExpanded = true } label: {
                         Image(systemName: "point.topleft.down.to.point.bottomright.curvepath").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44).background(.regularMaterial, in: Circle())
                     }.accessibilityLabel("Plan a route")
+                    Button {
+                        searchFocused = false
+                        isRoutePlannerExpanded = false
+                        joystickPresented.toggle()
+                        if joystickPresented {
+                            let point = model.simulatedCoordinate ?? selection
+                            cameraPosition = .camera(MapCamera(centerCoordinate: point.coreLocationCoordinate, distance: 100, heading: 0, pitch: 0))
+                        }
+                    } label: {
+                        Image(systemName: "dot.circle.and.hand.point.up.left.fill").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44).modifier(ClearGlassPanel(cornerRadius: 22))
+                    }.accessibilityLabel("Walking joystick").disabled(routeIsActive || model.isCellularLaunchRunning)
+                    Button { joystickPresented = false; flightPresented = true } label: {
+                        Image(systemName: "airplane").font(.system(size: 18, weight: .semibold)).frame(width: 44, height: 44).modifier(ClearGlassPanel(cornerRadius: 22))
+                    }.accessibilityLabel("Flight simulation").disabled(routeIsActive)
+                    Button { joystickPresented = false; emergencyPresented = true } label: {
+                        Text("SOS").font(.system(size: 12, weight: .bold)).foregroundStyle(.red).frame(width: 44, height: 44).modifier(ClearGlassPanel(cornerRadius: 22))
+                    }.accessibilityLabel("Emergency contact and restore")
                     AccountMenu().environmentObject(accounts)
 
                 }.padding(.vertical, 12).padding(.horizontal, 8)

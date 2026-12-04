@@ -1,0 +1,13 @@
+# Build 39: compact live joystick and sidebar tools
+
+The Walking joystick is now an approximately 244-point-wide overlay at the bottom-left of the main map, replacing the large 620-point modal sheet. The bottom control panel hides while the joystick is open, keeping the map visible. A 120-point directional pad, Start/Hold/Restore, half-metre buttons, speed slider, accepted-coordinate readout and short status fit in the compact panel. Native clear Liquid Glass is used on iOS 26+; older supported versions use ultra-thin material. Closing holds the last point rather than restoring automatically.
+
+Joystick, Flight and SOS launch controls moved from the bottom panel to the scrollable right-hand map rail. Opening another motion planner closes joystick movement first. Starting joystick/flight from the rail is disabled during active road playback, avoiding two competing motion controllers. SOS remains available from the rail. Opening the joystick zooms to the current spoof or selected point at a walking-scale distance, making small changes visible.
+
+Joystick startup now reuses an existing active, writable spoof session instead of always restarting the developer connection at its current coordinates. This avoids unnecessary reconnection when a retained session is already active, including after network handoff. Without an active session, normal device preparation and creation still apply. The destination check-in is still required before starting. A green indicator is tied to the matching active session and an accepted write; coordinates come from accepted device updates rather than a predicted animation. An error is shown if a write fails.
+
+The actual movement calculation now shares a tested input sampler covering deflection, speed scaling, cardinal direction, centre dead zone and capped elapsed time after stalls. The controller continues sending approximately 0.1-second writes while dragged, subject to native response time. Release/foreground changes hold position. The app cannot guarantee another app's animation or upload frequency.
+
+Community location sharing remains opt-in, with normal OS permissions and the ability to leave. This update does not force sharing or bypass location permissions.
+
+Validation: walking movement regressions passed, including half-metre distance, accumulated speed, half/full joystick deflection, dead zone, invalid input, poles/dateline and stall jump prevention. Unsigned iPhone Release compilation and archive integrity checks passed. The reported affected-device failure was not physically reproduced; on-device dragging, GPS writes, visual layout and modal interactions still need validation. This build has not automatically replaced the public GitHub installer.

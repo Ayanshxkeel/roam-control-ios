@@ -64,3 +64,15 @@ struct PulsingMapPin: View {
         .onAppear { if !reduceMotion { withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) { pulse = true } } }
     }
 }
+
+
+struct ClearGlassPanel: ViewModifier {
+    let cornerRadius: CGFloat
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.clear, in: RoundedRectangle(cornerRadius: cornerRadius))
+        } else {
+            content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
+        }
+    }
+}

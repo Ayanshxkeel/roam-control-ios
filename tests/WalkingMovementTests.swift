@@ -19,6 +19,16 @@ import CoreLocation
   }
   assert(WalkingMovement.step(from: start, metres: .nan, bearing: 0) == start)
   assert(WalkingMovement.step(from: start, metres: -1, bearing: 0) == start)
+  let held = WalkingMovement.sample(from: start, x: 1, y: 1, radius: 38, speed: 3, elapsed: 0.1)
+  assert(held.coordinate == start && held.pace == 0)
+  let half = WalkingMovement.sample(from: start, x: 0, y: -19, radius: 38, speed: 6, elapsed: 0.1)
+  assert(abs(half.pace - 3) < 0.001 && half.coordinate.latitude > start.latitude)
+  let eastSample = WalkingMovement.sample(from: start, x: 38, y: 0, radius: 38, speed: 6, elapsed: 0.1)
+  assert(eastSample.coordinate.longitude > start.longitude && abs(eastSample.pace - 6) < 0.001)
+  let stalled = WalkingMovement.sample(from: start, x: 38, y: 0, radius: 38, speed: 6, elapsed: 60)
+  let displacement = CLLocation(latitude: start.latitude, longitude: start.longitude).distance(from: CLLocation(latitude: stalled.coordinate.latitude, longitude: stalled.coordinate.longitude))
+  assert(displacement < 0.43, "A stalled joystick tick must not jump minutes of walking")
+  assert(WalkingMovement.sample(from: start, x: .nan, y: 0, radius: 38, speed: 3, elapsed: 0.1).pace == 0)
   print("PASS: half-metre steps, walking pace, cardinal movement, poles, dateline and invalid input")
  }
 }
