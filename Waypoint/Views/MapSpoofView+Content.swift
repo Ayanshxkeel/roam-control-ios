@@ -12,13 +12,13 @@ extension MapSpoofView {
                             .padding(12)
                     }.frame(maxHeight: 220).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
                 }
-                mapModeButtons
-                if communityMode && accounts.canUseCommunity && !communityPinStatusDismissed {
+                communityMapHeader
+                if accounts.canUseCommunity && !communityPinStatusDismissed {
                     SwipeDismissBanner(onDismiss: { withAnimation { communityPinStatusDismissed = true } }) {
                         communityPinStatus
                     }
                 }
-                if communityMode {
+                Group {
                     if !communityBannerDismissed {
                         SwipeDismissBanner(onDismiss: { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { communityBannerDismissed = true } }) {
                             VStack(alignment: .leading, spacing: 6) {
@@ -28,12 +28,12 @@ extension MapSpoofView {
                                     Button { withAnimation { communityBannerDismissed = true } } label: { Image(systemName: "xmark") }.accessibilityLabel("Dismiss Community map notice")
                                 }
                                 if accounts.canUseCommunity {
-                                    Text("Approximate areas · Switch to Regular map to hide people. Leave Community map in your profile to stop sharing.").font(.caption)
+                                    Text("Approximate shared locations · Leave Community map in your profile to stop sharing.").font(.caption)
                                     if accounts.needsCommunityRetentionConsent {
                                         Button("Review last-known sharing") { communityMapPresented = true }
                                     }
                                 } else {
-                                    Text(accounts.profile?.community_blocked == true ? "Community access is currently unavailable. Regular map and all spoofing controls still work." : "Join to see other opted-in users. Regular map and all spoofing controls still work.").font(.caption)
+                                    Text(accounts.profile?.community_blocked == true ? "Community access is currently unavailable. Location and route controls remain available." : "Join to see other people who share their location. Location and route controls remain available.").font(.caption)
                                     Button("Community map access") { communityMapPresented = true }
                                 }
                             }.padding(12).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
@@ -96,7 +96,7 @@ extension MapSpoofView {
             SafetyDestinationView(kind: "fixed") { approvedSafetyDestination = true }.environmentObject(accounts)
         }
          .sheet(isPresented: $communityMapPresented) {
-            CommunityMapView(onAccessGranted: { communityMode = true; communityBannerDismissed = false; communityPinStatusDismissed = false; communityMapPresented = false })
+            CommunityMapView(onAccessGranted: { communityBannerDismissed = false; communityPinStatusDismissed = false; communityMapPresented = false })
         }
         .onReceive(NotificationCenter.default.publisher(for: Notification.Name("RoamOpenCommunity"))) { _ in
             selectCommunityMap()
@@ -105,9 +105,9 @@ extension MapSpoofView {
         .onChange(of: accounts.canUseCommunity) { _, allowed in
             if !allowed { selectedCommunityMember = nil }
         }
-        .task(id: "\(communityMode)-\(phase)-\(accounts.canUseCommunity)") {
-            guard communityMode, phase == .active else { return }
-            while !Task.isCancelled, communityMode, accounts.canUseCommunity {
+        .task(id: "\(phase)-\(accounts.canUseCommunity)") {
+            guard phase == .active else { return }
+            while !Task.isCancelled, accounts.canUseCommunity {
                 await accounts.loadCommunity()
                 focusCommunityIfNeeded()
                 do { try await Task.sleep(for: .seconds(15)) } catch { return }
@@ -154,7 +154,6 @@ extension MapSpoofView {
     }
 
     private func selectCommunityMap() {
-        communityMode = true
         communityDidFrame = false
         communityBannerDismissed = false
         communityPinStatusDismissed = false
@@ -203,7 +202,7 @@ extension MapSpoofView {
     }
 
     private func focusCommunityIfNeeded() {
-        guard communityMode, !communityDidFrame, !routeIsActive, !isRoutePlannerExpanded,
+        guard !communityDidFrame, !routeIsActive, !isRoutePlannerExpanded,
               !drivingPOV, !mapHasUserSelection, !isSearchPresented, !accounts.communityMembers.isEmpty else { return }
         fitCommunityPins()
     }
@@ -225,10 +224,8 @@ extension MapSpoofView {
         }
     }
 
-    private var mapModeButtons: some View {
-        MapModeTabs(communitySelected: communityMode, selectRegular: {
-            communityMode = false; selectedCommunityMember = nil
-        }, selectCommunity: selectCommunityMap)
+    private var communityMapHeader: some View {
+        CommunityMapHeader(joined: accounts.canUseCommunity, openCommunity: selectCommunityMap)
     }
 
     private func applyMapAction() {
@@ -410,7 +407,7 @@ extension MapSpoofView {
             }
             .coordinateSpace(name: "WaypointMap")
             .onTapGesture { point in
-                if communityMode && accounts.canUseCommunity, accounts.communityMembers.contains(where: { member in
+                if accounts.canUseCommunity, accounts.communityMembers.contains(where: { member in
                     guard let coordinate = member.sharedCoordinate, let screen = proxy.convert(coordinate, to: .local) else { return false }
                     return abs(screen.x - point.x) < 65 && abs(screen.y - point.y) < 48
                 }) { return }
@@ -481,7 +478,7 @@ extension MapSpoofView {
     }
 
     @MapContentBuilder private var communityAnnotations: some MapContent {
-                if communityMode && accounts.canUseCommunity {
+                if accounts.canUseCommunity {
                     ForEach(accounts.communityMembers) { member in
                         if let point = member.sharedCoordinate {
                             Annotation(member.username, coordinate: point) {

@@ -10,7 +10,6 @@ struct MapSpoofView: View {
     @State var communityDidFrame = false
     @State var mapHasUserSelection = false
     @Environment(\.scenePhase) var phase
-    @State var communityMode = true
     @State var communityBannerDismissed = false
     @State var communityPinStatusDismissed = false
     @FocusState var searchFocused: Bool
