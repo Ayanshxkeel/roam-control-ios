@@ -15,6 +15,8 @@ Use your own test device. Simulations can affect other apps that read location. 
 
 ## iPhone
 
+If your developer has sent you a [private installation link for a registered iPhone](PRIVATE_INSTALL.md), install from that link, import your pairing file from Files and tap **Test connection**. The integrated edition includes the VPN. The following instructions cover the public unsigned downloads.
+
 1. Download the **standard IPA** for normal signing or read [the experimental signing guide](LOCAL_TUNNEL.md) before choosing the VPN edition. A downloaded IPA needs signing and installation. Opening the file in Chrome alone will not install it. For the standard build, see [computer and SideStore setup](SETUP.md). A free Personal Team cannot provision the embedded VPN.
 2. If you already installed Roam Control, use the same Apple Account and app identifier to keep your data where possible. If iOS says **No Longer Available**, renew the signature or reinstall over the same app. The VPN cannot refresh signatures.
 3. Keep the phone unlocked on Wi-Fi. In Roam Control, open the sliders beside search, select **Import Pairing Record** and choose a record for this iPhone. Keep the file private.
@@ -22,13 +24,13 @@ Use your own test device. Simulations can affect other apps that read location. 
 5. Tap **Test connection**. Allow Local Network access for pairing discovery. The test checks the tunnel, pairing and developer support. It can download developer files and mount an image. It does not set a simulated location. If the check succeeds, test a single pin before a route.
 6. Leave **Pairing port** on **Auto** unless you have verified the port advertised by this phone. Automatic selection considers only this device's local addresses and falls back to 49152. If discovery is unavailable, reconnect to Wi-Fi, check Local Network permission, or enter the phone's known pairing port. Do not use a value from another device.
 
-### Using Build 57 with the cable unplugged
+### Using Build 58 with the cable unplugged
 
 1. Finish signing and pairing once. Disconnect the cable and leave the phone unlocked. On Wi-Fi, open **Device connection → Test connection**. This checks the link and prepares developer support without changing location. The laptop can stay off during a session.
 2. Start with a single pin on your test device. Check that **Stop & Restore** works. Verify your location independently. Repeat with walking or a route only after that check passes.
 3. For cellular testing, disconnect Wi-Fi and keep mobile data on at the start. Complete the check-in first. Follow the in-app Airplane Mode prompts, leaving Wi-Fi off until the mobile connection check completes. This briefly interrupts service. Skip this test if you need continuous connectivity.
 4. If verification fails, return to Wi-Fi. After a restart, developer support may need another online check. A device or iOS version may drop the local connection during a network change. The app cannot guarantee a successful switch.
-5. To test returning to Wi-Fi, reconnect only after the guide confirms mobile data. Build 57 keeps the existing session and reports a failed write if the link has actually closed. Test restoration again.
+5. To test returning to Wi-Fi, reconnect only after the guide confirms mobile data. Build 58 keeps the existing session and reports a failed write if the link has actually closed. Test restoration again.
 
 A computer may still be needed to repair pairing or renew an expired app. The built-in local VPN requires appropriate signing and cannot renew the app. These steps describe a physical-device test, not a compatibility guarantee.
 

@@ -1,6 +1,6 @@
 // Cache only this project's public preview. Never intercept installer or account requests.
 const root = self.registration.scope;
-const cacheName = "roam-preview-57-studio";
+const cacheName = "roam-preview-58-native-links";
 const absolute = path => new URL(path, root).href;
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(cacheName);

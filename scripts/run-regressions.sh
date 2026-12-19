@@ -23,6 +23,7 @@ compile_run photos Waypoint/Services/ImageThumbnail.swift tests/ImageThumbnailTe
 compile_run pairing Waypoint/Services/PairingPayload.swift tests/PairingPayloadTests.swift
 compile_run wireless Waypoint/Services/WirelessLaunch.swift tests/WirelessLaunchTests.swift
 compile_run local-pairing Waypoint/Services/LocalPairingEndpoint.swift tests/LocalPairingTests.swift
+compile_run local-ready Waypoint/Services/LocalLinkReadiness.swift tests/LocalLinkReadinessTests.swift
 compile_run local-packet RoamTunnel/LocalPacket.swift tests/LocalPacketTests.swift
 compile_run route Waypoint/Services/RouteGeometry.swift tests/RouteGeometryTests.swift
 compile_run stop-coordinator Waypoint/Services/SimulationStopCoordinator.swift tests/SimulationStopCoordinatorTests.swift
@@ -30,4 +31,5 @@ compile_run stop Waypoint/Services/SimulationStopGate.swift tests/SimulationStop
 compile_run timing Waypoint/Services/TripTiming.swift tests/TripTimingTests.swift
 compile_run icons Waypoint/Models/TravelPin.swift tests/TravelPinTests.swift
 compile_run walking Waypoint/Models/SelectedCoordinate.swift Waypoint/Services/WalkingMovement.swift tests/WalkingMovementTests.swift
+python3 -B tests/test_iphone_install.py
 npm test --prefix backend/vercel

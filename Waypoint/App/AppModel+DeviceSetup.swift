@@ -58,13 +58,13 @@ extension AppModel {
         pairingState = .ready
         tunnelState = .checking
         developerImageState = .required
-        if WirelessLaunch.link(active: LocalPairingEndpoint.hasLocalLink, embedded: RoamTunnel.isAvailable) == .builtIn {
+        if let issue = RoamTunnel.installationIssue { throw DeviceBridgeError.message(issue) }
+        if WirelessLaunch.link(active: LocalPairingEndpoint.hasLocalLink, embedded: RoamTunnel.integrated) == .builtIn {
             preparationMessage = "Starting the local VPN…"
             let tunnel = RoamTunnel.shared
-            if !tunnel.isConnected {
-                guard await tunnel.connect() else {
-                    throw DeviceBridgeError.message(tunnel.errorMessage ?? "Connect the local VPN in Settings.")
-                }
+            guard await tunnel.connect() else {
+                try Task.checkCancellation()
+                throw DeviceBridgeError.message(tunnel.errorMessage ?? "Connect the local VPN in Settings.")
             }
         }
         try Task.checkCancellation()

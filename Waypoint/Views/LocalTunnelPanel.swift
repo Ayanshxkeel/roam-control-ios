@@ -2,6 +2,7 @@ import SwiftUI
 import NetworkExtension
 
 @MainActor struct LocalTunnelPanel: View {
+    @EnvironmentObject private var model: AppModel
     @ObservedObject private var tunnel = RoamTunnel.shared
     @Environment(\.scenePhase) private var phase
     var canDisconnect = true
@@ -9,7 +10,7 @@ import NetworkExtension
     private var stateLabel: String {
         if tunnel.busy { return "Connecting…" }
         switch tunnel.status {
-        case .connected: return "Connected"
+        case .connected: return LocalPairingEndpoint.hasLocalLink ? "Connected" : "Waiting for local link"
         case .connecting: return "Connecting…"
         case .reasserting: return "Reconnecting…"
         case .disconnecting: return "Disconnecting…"
@@ -17,7 +18,7 @@ import NetworkExtension
         }
     }
     var body: some View {
-        if RoamTunnel.isAvailable {
+        if RoamTunnel.integrated {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 12) {
                     Image(systemName: "point.3.connected.trianglepath.dotted")
@@ -26,13 +27,15 @@ import NetworkExtension
                         .frame(width: 38, height: 38)
                         .background(.cyan.opacity(0.12), in: Circle())
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Local VPN").font(.headline)
+                        Text("Built-in VPN").font(.headline)
                         Label(stateLabel, systemImage: tunnel.isConnected ? "checkmark.circle.fill" : "circle")
                             .font(.caption.weight(.medium))
                             .foregroundStyle(tunnel.isConnected ? Color.cyan : .secondary)
                     }
                     Spacer(minLength: 4)
                     Button(tunnel.isConnected ? "Disconnect" : "Connect") {
+                        model.invalidateConnectionReadiness()
+                        model.connectionIssue = nil
                         if tunnel.isConnected { tunnel.disconnect() }
                         else { Task { await tunnel.connect() } }
                     }
@@ -47,6 +50,11 @@ import NetworkExtension
                 }
             }
             .padding(.vertical, 4)
+            .onChange(of: tunnel.status) { old, next in
+                if old == .connected, next != .connected, canDisconnect {
+                    model.invalidateConnectionReadiness()
+                }
+            }
             .task(id: phase) { if phase == .active { await tunnel.refresh() } }
         }
     }

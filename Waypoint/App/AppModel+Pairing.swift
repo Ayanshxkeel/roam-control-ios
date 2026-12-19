@@ -3,16 +3,18 @@ import UIKit
 
 extension AppModel {
     func requestPairingFromSideStore() {
-        guard let url = sideStorePairingURL() else {
+        guard !RoamTunnel.integrated, canAcceptPairingImport, let url = sideStorePairingURL() else {
             presentError(
                 title: "SideStore Import Unavailable",
                 message: "Roam Control could not create the SideStore import request. Use Choose Pairing File instead."
             )
             return
         }
+        pairingRequestExpiry = ContinuousClock.now.advanced(by: .seconds(90))
         UIApplication.shared.open(url) { [weak self] didOpen in
             guard !didOpen else { return }
             Task { @MainActor in
+                self?.pairingRequestExpiry = nil
                 self?.pairingImportFailed(
                     "SideStore could not be opened. Use Choose Pairing File instead."
                 )
@@ -32,10 +34,12 @@ extension AppModel {
                   url.query == nil else {
                 return
             }
-            if !RoamTunnel.isAvailable { localDevVPNDidReturn() }
+            if !RoamTunnel.integrated { localDevVPNDidReturn() }
             return
         }
 
+        guard !RoamTunnel.integrated, let expiry = pairingRequestExpiry, ContinuousClock.now < expiry else { return }
+        pairingRequestExpiry = nil
         guard let components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let payload = components.queryItems?.first(where: { $0.name.lowercased() == "data" })?.value else {
             pairingImportFailed("SideStore returned an invalid pairing callback.")
@@ -71,6 +75,7 @@ extension AppModel {
             return
         }
 
+        pairingRequestExpiry = nil
         switch result {
         case .success(let urls):
             guard let url = urls.first else { return }

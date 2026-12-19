@@ -1,6 +1,6 @@
 const github = "https://github.com/Ayanshxkeel/roam-control-ios";
 export const androidTag = "android-v1.0.1";
-export const tag = "v2.0.0-beta.9";
+export const tag = "v2.0.0-beta.10";
 export const links = {
   github,
   releases: `${github}/releases`,
@@ -15,8 +15,8 @@ export const links = {
   license: `${github}/blob/main/LICENSE`,
 };
 export const fileNames = {
-  ios: "Roam-Control-Build57.ipa",
-  vpn: "Roam-Control-Build57-VPN.ipa",
+  ios: "Roam-Control-Build58.ipa",
+  vpn: "Roam-Control-Build58-VPN.ipa",
   android: "Roam-Control-Android.apk",
 };
 

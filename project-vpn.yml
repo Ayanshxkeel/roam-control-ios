@@ -24,7 +24,7 @@ targets:
         APPLICATION_EXTENSION_API_ONLY: YES
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_ENTITLEMENTS: RoamTunnel/PacketTunnel.entitlements
-        CURRENT_PROJECT_VERSION: 57
+        CURRENT_PROJECT_VERSION: 58
         GENERATE_INFOPLIST_FILE: NO
         INFOPLIST_FILE: RoamTunnel/Info.plist
         MARKETING_VERSION: "2.0"

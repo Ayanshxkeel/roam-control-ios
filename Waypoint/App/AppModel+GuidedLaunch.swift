@@ -168,6 +168,10 @@ extension AppModel {
             cellularLaunchState = .needsLocalDevVPN
             return
         }
+        if let issue = RoamTunnel.installationIssue {
+            failCellularLaunch(issue, operationID: operationID)
+            return
+        }
         cancelCellularHandoffWork(resetState: simulatedCoordinate == nil)
         cellularLaunchState = .cachingSupportFiles("Checking one-time files…")
 
@@ -188,7 +192,7 @@ extension AppModel {
                 guard cellularLaunchOperationID == operationID else { return }
                 cellularLaunchState = .openingLocalDevVPN
                 didLeaveForLocalDevVPN = false
-                let link = WirelessLaunch.link(active: LocalPairingEndpoint.hasLocalLink, embedded: RoamTunnel.isAvailable)
+                let link = WirelessLaunch.link(active: LocalPairingEndpoint.hasLocalLink, embedded: RoamTunnel.integrated)
                 if link == .existing {
                     cellularLaunchTask = nil
                     localDevVPNDidReturn()

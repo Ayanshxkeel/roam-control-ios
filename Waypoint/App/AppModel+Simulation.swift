@@ -267,7 +267,7 @@ extension AppModel {
             if cellularLaunchOperationID == nil {
                 presentError(
                     title: "Cellular Handoff Failed",
-                    message: "The retained developer session stopped responding during the handoff test, so the spoof may have stopped. A new session cannot be opened on cellular alone. Leave Wi-Fi off, reconnect LocalDevVPN while cellular is on, enable Airplane Mode again, then prepare and restart the spoof.\n\n\(error.localizedDescription)"
+                    message: "The retained developer session stopped responding during the handoff test, so the spoof may have stopped. A new session cannot be opened on cellular alone. Leave Wi-Fi off, reconnect the local VPN while cellular is on, enable Airplane Mode again, then prepare and restart the spoof.\n\n\(error.localizedDescription)"
                 )
             } else if case .handoff = cellularLaunchState {
                 cellularLaunchState = .failed(

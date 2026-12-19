@@ -5,6 +5,17 @@ import NetworkExtension
 /// Owns only the local tunnel bundled with this build. No other VPN profiles are changed.
 @MainActor final class RoamTunnel: ObservableObject {
     static let shared = RoamTunnel()
+    #if ROAM_LOCAL_TUNNEL
+    static let integrated = true
+    #else
+    static let integrated = false
+    #endif
+
+    static var installationIssue: String? {
+        guard integrated, providerID == nil else { return nil }
+        return "The built-in VPN is missing or has the wrong identifier. Install the complete signed Roam Control package for this iPhone, including its VPN extension."
+    }
+
     private static var providerID: String? {
         #if ROAM_LOCAL_TUNNEL && !targetEnvironment(simulator)
         guard let appID = Bundle.main.bundleIdentifier,
@@ -16,7 +27,6 @@ import NetworkExtension
         return nil
         #endif
     }
-    static var isAvailable: Bool { providerID != nil }
     @Published private(set) var status: NEVPNStatus = .disconnected
     @Published private(set) var busy = false
     @Published private(set) var errorMessage: String?
@@ -36,7 +46,7 @@ import NetworkExtension
 
     private func updateStatus() {
         status = manager?.connection.status ?? .disconnected
-        if isConnected { errorMessage = nil }
+        if isConnected && LocalPairingEndpoint.hasLocalLink { errorMessage = nil }
     }
 
     private func existingProfile(_ id: String) async throws -> NETunnelProviderManager? {
@@ -64,10 +74,17 @@ import NetworkExtension
     /// Wait for an actual connected state, including after the initial iOS permission prompt.
     @discardableResult func connect() async -> Bool {
         guard let id = Self.providerID else {
-            errorMessage = "This installation doesn’t include a signed local tunnel. Use a compatible external connection."
+            errorMessage = Self.installationIssue ?? "This edition requires a compatible local VPN."
             return false
         }
-        guard !busy else { return isConnected }
+        if busy {
+            // Join the in-flight request instead of presenting a second permission prompt.
+            let id = revision
+            let finished = try? await LocalLinkReadiness.wait(until: .now.advanced(by: .seconds(30))) {
+                !self.busy || self.revision != id
+            }
+            return finished == true && revision == id && isConnected && LocalPairingEndpoint.hasLocalLink
+        }
         busy = true
         defer { busy = false }
         errorMessage = nil
@@ -81,7 +98,7 @@ import NetworkExtension
             let profile = existing ?? NETunnelProviderManager()
             manager = profile
             updateStatus()
-            if isConnected { return true }
+            if isConnected && LocalPairingEndpoint.hasLocalLink { return true }
             if status == .disconnecting {
                 errorMessage = "Wait for the tunnel to disconnect, then try again."
                 return false
@@ -111,7 +128,19 @@ import NetworkExtension
                 try Task.checkCancellation()
                 guard revision == operation else { return false }
                 updateStatus()
-                if isConnected { return true }
+                if isConnected {
+                    let ready = try await LocalLinkReadiness.wait(until: deadline) {
+                        self.revision != operation || !self.isConnected || LocalPairingEndpoint.hasLocalLink
+                    }
+                    guard operation == revision else { return false }
+                    updateStatus()
+                    if ready && isConnected && LocalPairingEndpoint.hasLocalLink { return true }
+                    if isConnected || !ready {
+                        if startedHere { profile.connection.stopVPNTunnel() }
+                        errorMessage = "iOS started the VPN but its local interface didn’t become ready. Disconnect, then reconnect the built-in VPN."
+                        return false
+                    }
+                }
                 if status == .invalid || (connecting && status == .disconnected) { break }
                 if status == .connecting || status == .reasserting { connecting = true }
                 try await Task.sleep(for: .milliseconds(250))

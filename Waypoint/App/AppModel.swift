@@ -57,6 +57,7 @@ final class AppModel: ObservableObject {
     var cellularLaunchTask: Task<Void, Never>?
     var cellularLaunchOperationID: UUID?
     let guidedSession = GuidedSessionWaiter()
+    var pairingRequestExpiry: ContinuousClock.Instant?
     var pendingCellularCoordinate: SelectedCoordinate?
     var simulationSessionID: UUID?
     var isStoppingSimulation = false

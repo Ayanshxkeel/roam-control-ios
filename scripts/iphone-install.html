@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <meta name="theme-color" content="#071318">
+  <title>Install Roam Control on iPhone</title>
+  <style>
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center;
+      background: radial-gradient(130% 58% at 50% 0%, #124349, transparent), #071318;
+      color: #f3fbfd; font: 16px/1.55 -apple-system, BlinkMacSystemFont, sans-serif }
+    main { width: min(88%, 420px); padding: max(32px, env(safe-area-inset-top)) 0 max(32px, env(safe-area-inset-bottom)) }
+    img { margin: auto; display: block; width: 88px; border-radius: 23%; box-shadow: 0 10px 52px #34ebe026 }
+    header { text-align:center }
+    h1 { font-size: clamp(2rem, 9vw, 2.65rem); line-height: 1.08; letter-spacing: -.05em; margin: 8px 0 12px }
+    p { margin: 10px 0; color: #b1c7d0 }
+    small { display: block; margin-top: 18px; color: #73efcf; font-weight: 650; letter-spacing: .1em; text-transform: uppercase }
+    a { display: block; background: linear-gradient(120deg,#88f8d2,#53eadc); color: #002b31;
+      text-decoration: none; text-align: center; font-weight: 700; padding: 16px; border-radius: 18px; margin: 22px 0 12px }
+    h2 { margin-top: 28px; font-size: 1.12rem; letter-spacing: -.02em }
+    ol { margin: 0; padding-left: 1.3rem }
+    li { padding-left: .3rem; margin-bottom: 10px; color: #c1d3dc }
+    strong { color: #fff }
+    li::marker { color: #73efcf; font-weight: 700 }
+    aside { font-size: .85rem; color: #a3bcc7; border-top: 1px solid #29414a; margin-top: 24px; padding-top: 14px }
+  </style>
+</head>
+<body><main>
+  <header>
+    <img alt="" src="./icon-large.png">
+    <small>iPhone · Build {{BUILD}}</small>
+    <h1>Roam Control</h1>
+    <p>Private test for registered iPhones running iOS 17.4 or later. Includes the local VPN.</p>
+    <a href="{{LINK}}">Install on this iPhone</a>
+    <p>If Chrome doesn’t show an installation prompt, open this same private link in Safari.</p>
+  </header>
+  <h2>After installation</h2>
+  <ol>
+    <li>Enable <strong>Developer Mode</strong> in iPhone Privacy &amp; Security if needed.</li>
+    <li>Open Roam Control. In Settings, import this iPhone’s pairing file from Files if prompted.</li>
+    <li>On Wi-Fi, tap <strong>Test connection</strong>. Review the iOS VPN permission request. Connecting may pause another VPN.</li>
+  </ol>
+  <aside>Keep this link and your pairing record private. A trusted computer may be needed to create the record. This local connection does not change your public IP.</aside>
+</main></body>
+</html>

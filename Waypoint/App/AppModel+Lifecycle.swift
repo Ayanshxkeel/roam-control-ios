@@ -51,7 +51,7 @@ extension AppModel {
     }
 
     func refreshLocalDevVPNAvailability() {
-        if RoamTunnel.isAvailable || LocalPairingEndpoint.hasLocalLink {
+        if RoamTunnel.integrated || LocalPairingEndpoint.hasLocalLink {
             isLocalDevVPNInstalled = true
             return
         }
@@ -67,7 +67,7 @@ extension AppModel {
             isSideStoreAvailable = false
             return
         }
-        isSideStoreAvailable = UIApplication.shared.canOpenURL(url)
+        isSideStoreAvailable = !RoamTunnel.integrated && UIApplication.shared.canOpenURL(url)
     }
 
     func sideStorePairingURL() -> URL? {
@@ -137,6 +137,9 @@ extension AppModel {
             localDevVPNDidReturn()
         }
         guard cellularLaunchOperationID == nil else { return }
+        if simulatedCoordinate == nil, !isPreparing, isReady, !LocalPairingEndpoint.hasLocalLink {
+            invalidateConnectionReadiness()
+        }
         guard !cellularHandoffState.pausesLocationWrites else { return }
         guard simulatedCoordinate != nil,
               let sessionID = simulationSessionID else { return }
@@ -157,7 +160,7 @@ extension AppModel {
 
     func applicationBecameInactive() {
         isApplicationActive = false
-        if !RoamTunnel.isAvailable, case .openingLocalDevVPN = cellularLaunchState {
+        if !RoamTunnel.integrated, case .openingLocalDevVPN = cellularLaunchState {
             didLeaveForLocalDevVPN = true
         }
     }

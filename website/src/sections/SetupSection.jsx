@@ -30,9 +30,9 @@ export function SetupSection({ platform, setPlatform }) {
         </ol>
         {ios ? <>
           <Disclosure id="vpn-help" label="Can I use the built-in VPN on iPhone?">
-            <p>The experimental VPN build is for registered development devices. It requires an Apple Developer team that can sign both the app and its Packet Tunnel extension. Standard free signing won’t enable it. The tunnel connects only to this phone.</p>
-            <TextLink href={links.github + "/blob/main/docs/LOCAL_TUNNEL.md"}>Signing instructions</TextLink>
-            <TextLink href={links.releases + "/download/" + tag + "/" + fileNames.vpn}>Download experimental VPN IPA</TextLink>
+            <p>Registered testers need a private installation link from the developer. The signed edition includes the local VPN and uses Files for pairing. The public IPA below is unsigned and cannot install directly from Chrome.</p>
+            <TextLink href={links.github + "/blob/main/docs/PRIVATE_INSTALL.md"}>Private installation guide</TextLink>
+            <TextLink href={links.releases + "/download/" + tag + "/" + fileNames.vpn}>Developer download · unsigned VPN IPA</TextLink>
           </Disclosure>
           <Disclosure id="renew" label="Why did my iPhone app expire?">
             <p>Free Apple signing lasts seven days. Refresh both SideStore and Roam Control before they expire. If SideStore no longer opens, reinstall it using the same Apple Account, then refresh both apps.</p>

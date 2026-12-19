@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct SetupView: View {
     @EnvironmentObject private var model: AppModel
+    @ObservedObject private var localVPN = RoamTunnel.shared
     @ObservedObject private var network = CellularPathMonitor.shared
     @Environment(\.dismiss) private var dismiss
     @AppStorage("favoritePin") private var favoritePinData = Data()
@@ -37,7 +38,9 @@ struct SetupView: View {
                         Label("Checking network…", systemImage: "network")
                     }
                 }.font(.footnote).foregroundStyle(.secondary)
-                if RoamTunnel.isAvailable {
+                if let issue = RoamTunnel.installationIssue {
+                    Label(issue, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                } else if RoamTunnel.integrated {
                     LocalTunnelPanel(canDisconnect: model.simulatedCoordinate == nil && !model.isPreparing && !model.isCellularLaunchRunning)
                 } else {
                     Label("External local VPN", systemImage: "network")
@@ -49,9 +52,10 @@ struct SetupView: View {
                     Task { await model.prepareDevice() }
                 } label: {
                     Label("Test connection", systemImage: "waveform.path.ecg")
-                }.disabled(model.isPreparing || model.simulatedCoordinate != nil || model.isCellularLaunchRunning)
+                }.disabled(model.isPreparing || localVPN.busy || localVPN.status == .disconnecting ||
+                    RoamTunnel.installationIssue != nil || model.simulatedCoordinate != nil || model.isCellularLaunchRunning)
                 if model.isPreparing { ProgressView(model.preparationMessage) }
-                else if model.isReady { Label("Device ready", systemImage: "checkmark.circle.fill").foregroundStyle(RoamStyle.aqua) }
+                else if model.isReady && localDevVPNState.isReady { Label("Device ready", systemImage: "checkmark.circle.fill").foregroundStyle(RoamStyle.aqua) }
                 if let issue = model.connectionIssue {
                     Text(issue).font(.footnote).foregroundStyle(.orange).textSelection(.enabled)
                 }
@@ -59,7 +63,9 @@ struct SetupView: View {
             }
             Section("Safety & recovery") {
                 NavigationLink("Emergency contact & restore") { EmergencyContactView() }
-                Text("If iOS says Roam Control is no longer available, refresh its signing in SideStore, or reinstall the IPA over the existing app with the same Apple Account using iloader. Do not delete the app first. This launch error cannot be fixed from inside an expired app.").font(.caption).foregroundStyle(.secondary)
+                Text(RoamTunnel.integrated
+                    ? "Use your private installation link for updates. This iPhone must be registered and both Roam Control and its VPN must be signed. Keep your pairing file private."
+                    : "If iOS says Roam Control is no longer available, refresh its signing in SideStore, or reinstall over the existing app using the same Apple Account.").font(.caption).foregroundStyle(.secondary)
             }
             if !favoritePinData.isEmpty {
                 Section("Saved location") {
@@ -218,7 +224,9 @@ struct SetupView: View {
     }
 
     private var localDevVPNState: SetupCheckState {
-        model.isLocalDevVPNInstalled ? model.tunnelState : .failed("Not installed")
+        if let issue = RoamTunnel.installationIssue { return .failed(issue) }
+        if model.tunnelState.isReady && !LocalPairingEndpoint.hasLocalLink { return .required }
+        return model.isLocalDevVPNInstalled ? model.tunnelState : .failed("Not installed")
     }
 
     private var developerImageDetail: String {
