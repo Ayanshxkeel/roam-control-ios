@@ -1,6 +1,6 @@
 // Cache only this project's public preview. Never intercept installer or account requests.
 const root = self.registration.scope;
-const cacheName = "roam-preview-56";
+const cacheName = "roam-preview-56-android2";
 const absolute = path => new URL(path, root).href;
 self.addEventListener("install", event => event.waitUntil((async () => {
   const cache = await caches.open(cacheName);
