@@ -1,4 +1,4 @@
-import { AndroidLogo, AppleLogo, DownloadSimple } from "@phosphor-icons/react";
+import { AndroidLogo, AppleLogo, ArrowRight, DownloadSimple, Path } from "@phosphor-icons/react";
 import { fileNames } from "../content/siteContent.js";
 import { downloads } from "../hooks/useDownloads.js";
 
@@ -23,11 +23,16 @@ export function HeroSection({ setPlatform }) {
       <p className="kicker"><span className="signal" /> Location simulator <span className="beta">Beta</span></p>
       <h1 id="hero-title">Go anywhere.<br /><em>Stay right here.</em></h1>
       <p className="intro">Test a location with a pin, walk it with the joystick, or preview a route right here.</p>
+      <a className="open-web" href="#app">
+        <Path size={23} weight="bold" aria-hidden="true" /> Open web app
+        <ArrowRight size={19} weight="bold" aria-hidden="true" />
+      </a>
+      <p className="requirements">Draw and play routes without a computer or weekly renewal. Your phone’s GPS stays unchanged.</p>
       <div className="downloads">
         <Download name="iPhone" icon={AppleLogo} platform="ios" setPlatform={setPlatform} />
         <Download name="Android" icon={AndroidLogo} platform="android" setPlatform={setPlatform} />
       </div>
-      <p className="requirements">iPhone requires signing and a local VPN. Android 10+ uses mock location.</p>
+      <p className="requirements">The iPhone IPA needs signing and a local VPN. Android 10+ uses mock location.</p>
     </section>
   );
 }

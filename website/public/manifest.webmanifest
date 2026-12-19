@@ -1,8 +1,9 @@
 {
-  "name": "Roam Control · Route Preview",
-  "short_name": "Roam Preview",
-  "description": "Try a simulated trip on the Toronto preview map and get the native apps.",
-  "start_url": "./#features",
+  "name": "Roam Control Web",
+  "short_name": "Roam Web",
+  "description": "Draw and play routes on an illustrated Toronto map. Your device location stays unchanged.",
+  "id": "./",
+  "start_url": "./#app",
   "display": "standalone",
   "scope": "./",
   "background_color": "#071218",

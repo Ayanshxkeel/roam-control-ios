@@ -46,8 +46,8 @@ export function SetupSection({ platform, setPlatform }) {
           <p>After enabling it, look near the bottom of Settings. If this is a managed device, your administrator may restrict developer options.</p>
           <TextLink href={links.developerOptions}>Android documentation</TextLink>
         </Disclosure>}
-        <Disclosure id="preview-help" label="Can I save the preview to my Home Screen?">
-          <p>In Chrome, use Share on iPhone or the menu on Android and choose Add to Home Screen. If the option is missing on iPhone, open this page in Safari and use Share. The interactive preview works offline after the first load. It only moves the marker on this page.</p>
+        <Disclosure id="preview-help" label="Can I save the web app to my Home Screen?">
+          <p>Open the <a className="web-link" href="#app">web app</a>. In Chrome, use Share on iPhone or the menu on Android and choose Add to Home Screen. If the option is missing on iPhone, open this page in Safari and use Share. The web app can work offline once your browser caches it. It only moves the marker on this page.</p>
         </Disclosure>
         <Disclosure id="demo-help" label="Does the route preview change my phone’s location?">
           <p>The preview runs entirely in this page on an illustrated map. To simulate location on your own device, use the native app.</p>
