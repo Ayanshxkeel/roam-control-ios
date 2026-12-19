@@ -21,6 +21,7 @@ compile_run bus Waypoint/Services/BusSimulationSchedule.swift tests/BusSimulatio
 compile_run flight Waypoint/Services/FlightPath.swift tests/FlightPathTests.swift
 compile_run photos Waypoint/Services/ImageThumbnail.swift tests/ImageThumbnailTests.swift
 compile_run pairing Waypoint/Services/PairingPayload.swift tests/PairingPayloadTests.swift
+compile_run wireless Waypoint/Services/WirelessLaunch.swift tests/WirelessLaunchTests.swift
 compile_run local-pairing Waypoint/Services/LocalPairingEndpoint.swift tests/LocalPairingTests.swift
 compile_run local-packet RoamTunnel/LocalPacket.swift tests/LocalPacketTests.swift
 compile_run route Waypoint/Services/RouteGeometry.swift tests/RouteGeometryTests.swift

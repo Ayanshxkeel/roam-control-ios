@@ -92,7 +92,10 @@ extension MapSpoofView {
             let heading = atan2(sin(d) * cos(b), cos(a) * sin(b) - sin(a) * cos(b) * cos(d)) * 180 / .pi
             cameraPosition = .camera(MapCamera(centerCoordinate: next, distance: 160, heading: heading, pitch: 65))
         }
-        .sheet(isPresented: $model.isCellularStartPresented) {
+        .sheet(isPresented: Binding(
+            get: { model.isCellularStartPresented && !flightPresented },
+            set: { if !flightPresented { model.isCellularStartPresented = $0 } }
+        )) {
             CellularStartView()
                 .environmentObject(model)
         }

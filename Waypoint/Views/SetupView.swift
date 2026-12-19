@@ -4,6 +4,7 @@ import UniformTypeIdentifiers
 
 struct SetupView: View {
     @EnvironmentObject private var model: AppModel
+    @ObservedObject private var network = CellularPathMonitor.shared
     @Environment(\.dismiss) private var dismiss
     @AppStorage("favoritePin") private var favoritePinData = Data()
     @AppStorage("favoritePinName") private var favoritePinName = ""
@@ -24,6 +25,18 @@ struct SetupView: View {
     var body: some View {
         GlassList {
             Section("Device connection") {
+                Group {
+                    switch network.activeConnection {
+                    case .wifi:
+                        Label("Wi-Fi · Test with the cable unplugged", systemImage: "wifi")
+                    case .cellular:
+                        Label("Mobile data · Start from the map and follow the Airplane Mode prompts. Test initial setup on Wi-Fi.", systemImage: "antenna.radiowaves.left.and.right")
+                    case .offline:
+                        Label("Offline · Reconnect before setup", systemImage: "wifi.slash")
+                    case .unknown:
+                        Label("Checking network…", systemImage: "network")
+                    }
+                }.font(.footnote).foregroundStyle(.secondary)
                 if RoamTunnel.isAvailable {
                     LocalTunnelPanel(canDisconnect: model.simulatedCoordinate == nil && !model.isPreparing && !model.isCellularLaunchRunning)
                 } else {
@@ -67,7 +80,7 @@ struct SetupView: View {
                     state: model.pairingState
                 )
                 setupRow(
-                    title: RoamTunnel.isAvailable ? "Built-in tunnel" : "Local VPN",
+                    title: "Local VPN link",
                     detail: tunnelDetail,
                     state: localDevVPNState
                 )

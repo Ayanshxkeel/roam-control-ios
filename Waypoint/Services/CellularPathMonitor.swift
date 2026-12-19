@@ -2,13 +2,6 @@ import Combine
 import Foundation
 import Network
 
-enum PhysicalConnectionKind: Equatable, Sendable {
-    case unknown
-    case offline
-    case cellular
-    case wifi
-}
-
 /// Observes a real cellular path independently of LocalDevVPN. The handoff
 /// must not report success merely because its retained local socket still works
 /// in Airplane Mode or because Wi-Fi reconnected behind the scenes.

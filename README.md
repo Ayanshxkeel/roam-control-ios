@@ -2,15 +2,17 @@
 
 [**Download Roam Control**](https://ayanshxkeel.github.io/roam-control-ios/) · [Connection guide](docs/CONNECTION.md) · [All beta files](https://github.com/Ayanshxkeel/roam-control-ios/releases)
 
-Test location-based experiences on a device you own or have permission to use. Play a sample route in the browser or download the native app.
+Test location-based experiences on a device you own or have permission to use. Open [Route studio](https://ayanshxkeel.github.io/roam-control-ios/#app) to draw and play routes or download the native app.
 
 | Beta | Download | Setup |
 | --- | --- | --- |
 | Samsung and Android 10+ | [Signed APK](https://github.com/Ayanshxkeel/roam-control-ios/releases/download/android-v1.0.1/Roam-Control-Android.apk) | Select Roam Control as the mock location app. Includes search, pins and joystick walking. |
-| iPhone, Build 56 | [Standard IPA](https://github.com/Ayanshxkeel/roam-control-ios/releases/download/v2.0.0-beta.8/Roam-Control-Build56.ipa) | Sign on your computer or with SideStore. Needs a compatible external local VPN. |
-| iPhone, Build 56 with local VPN | [Experimental IPA](https://github.com/Ayanshxkeel/roam-control-ios/releases/download/v2.0.0-beta.8/Roam-Control-Build56-VPN.ipa) | Requires [Apple provisioning for Packet Tunnel on both targets](docs/LOCAL_TUNNEL.md). |
+| iPhone, Build 57 | [Standard IPA](https://github.com/Ayanshxkeel/roam-control-ios/releases/download/v2.0.0-beta.9/Roam-Control-Build57.ipa) | Sign on your computer or with SideStore. Needs a compatible external local VPN. |
+| iPhone, Build 57 with local VPN | [Experimental IPA](https://github.com/Ayanshxkeel/roam-control-ios/releases/download/v2.0.0-beta.9/Roam-Control-Build57-VPN.ipa) | Requires [Apple provisioning for Packet Tunnel on both targets](docs/LOCAL_TUNNEL.md). |
 
 Both iPhone files are unsigned. Chrome can download the files. Apple signing, Developer Mode and a pairing file are still required for iPhone simulation. The browser preview only moves the on-screen marker.
+
+For the browser version on iPhone, open [Roam Web](https://ayanshxkeel.github.io/roam-control-ios/#app) in Chrome. Choose **Share → Add to Home Screen**. No cable or weekly renewal is needed for that version. The [wireless connection guide](docs/CONNECTION.md#using-build-57-with-the-cable-unplugged) covers Wi-Fi and mobile data for the native app.
 
 ## Download and run the standard edition on your iPhone
 
@@ -18,17 +20,17 @@ Allow time for the first setup. You will need your iPhone, a compatible computer
 
 ### 1. Download the app file
 
-On your computer, open the [Roam Control release page](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.8).
+On your computer, open the [Roam Control release page](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.9).
 
 1. Scroll to **Assets** and expand it.
-2. Download **Roam-Control-Build56.ipa**.
+2. Download **Roam-Control-Build57.ipa**.
 3. Keep it in Downloads so you can find it in the installer.
 
 The Source code ZIP and TAR files are for developers. Choose the **.ipa** file to install the app.
 
 ### Download and open iloader on Windows
 
-You can install Roam Control on an iPhone using a Windows laptop; no Mac is needed for installation. Roam Control runs on the iPhone, while iloader on Windows signs and installs it. Use the same **Roam-Control-Build56.ipa** linked above. The Windows-to-iPhone process follows the official tools’ supported setup; it has not yet been tested end to end by this project on Windows hardware.
+You can install Roam Control on an iPhone using a Windows laptop; no Mac is needed for installation. Roam Control runs on the iPhone, while iloader on Windows signs and installs it. Use the same **Roam-Control-Build57.ipa** linked above. The Windows-to-iPhone process follows the official tools’ supported setup; it has not yet been tested end to end by this project on Windows hardware.
 
 1. Use a supported 64-bit Windows computer. The [official Windows prerequisites](https://docs.sidestore.io/docs/installation/prerequisites.html) exclude 32-bit Windows and Windows 10 on ARM. Roam Control itself requires iOS 17.4 or later.
 2. Install iTunes using the Apple download link in those prerequisites. It supplies Apple’s device-connection software. If your iPhone is not detected, the guide also suggests Apple Devices as an alternative.
@@ -37,7 +39,7 @@ You can install Roam Control on an iPhone using a Windows laptop; no Mac is need
 5. Connect your iPhone with a USB cable that supports data, unlock it, and approve **Trust This Computer** on the phone. Enter the phone’s passcode if requested.
 6. Confirm iloader lists your iPhone. Sign in to your Apple Account inside iloader and enter verification codes there when prompted. This is separate from your Roam Control account.
 7. Select your iPhone and choose **Install SideStore (Stable)**. Continue with **2. Install SideStore and prepare this iPhone** below to complete trust, Developer Mode, LocalDevVPN, SideStore sign-in and its first refresh.
-8. Return to iloader, select the same phone, click **Import IPA**, and choose **Roam-Control-Build56.ipa** from Downloads. Wait for installation to finish.
+8. Return to iloader, select the same phone, click **Import IPA**, and choose **Roam-Control-Build57.ipa** from Downloads. Wait for installation to finish.
 9. Open Roam Control on the iPhone, sign up or sign in, and follow **5. Connect LocalDevVPN** and **6. Import this iPhone’s pairing record** below. **Import with SideStore** transfers the record on the phone; you do not need AirDrop or a Mac-generated file.
 10. Complete the fixed-pin and **Stop & Restore** test below before starting a moving route. Submit the destination check-in while internet is available, before any airplane-mode handoff prompts.
 
@@ -87,7 +89,7 @@ Using iloader on your computer:
 1. Keep the iPhone connected and unlocked.
 2. Select your iPhone in iloader.
 3. Click **Import IPA**.
-4. Choose **Roam-Control-Build56.ipa** from Downloads.
+4. Choose **Roam-Control-Build57.ipa** from Downloads.
 5. Follow the signing and installation prompts.
 6. Wait for iloader to report success.
 7. Find **Roam Control** in the iPhone’s App Library.

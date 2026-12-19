@@ -42,7 +42,7 @@ extension AppModel {
     }
 
 
-    func prepareDeviceCore() async throws {
+    func prepareDeviceCore(stagedPort: UInt16? = nil) async throws {
         guard !isPreparing else {
             throw DeviceBridgeError.message("Device preparation is already running.")
         }
@@ -58,7 +58,7 @@ extension AppModel {
         pairingState = .ready
         tunnelState = .checking
         developerImageState = .required
-        if RoamTunnel.isAvailable {
+        if WirelessLaunch.link(active: LocalPairingEndpoint.hasLocalLink, embedded: RoamTunnel.isAvailable) == .builtIn {
             preparationMessage = "Starting the local VPN…"
             let tunnel = RoamTunnel.shared
             if !tunnel.isConnected {
@@ -72,7 +72,9 @@ extension AppModel {
             throw DeviceBridgeError.message("Local VPN link missing. Connect the local VPN and use its default device address 10.7.1.1 and tunnel address 10.7.0.1.")
         }
         preparationMessage = "Finding this iPhone’s pairing service…"
-        let port = try await PairingPortLookup().resolve()
+        let port: UInt16
+        if let stagedPort { port = stagedPort }
+        else { port = try await PairingPortLookup().resolve() }
         try Task.checkCancellation()
         preparationMessage = "Connecting on port \(port)…"
         do {
@@ -99,6 +101,10 @@ extension AppModel {
             return
         }
 
+        if stagedPort != nil && DeveloperImageStore.artifacts.contains(where: { !DeveloperImageStore.isPresent($0) }) {
+            throw DeviceBridgeError.message("The developer image is not mounted. Turn off Airplane Mode, connect to Wi-Fi and use Settings → Test connection once before starting on mobile data.")
+        }
+
         for artifact in DeveloperImageStore.artifacts where !DeveloperImageStore.isPresent(artifact) {
             preparationMessage = "Downloading \(artifact.label)…"
             try await DeveloperImageStore.download(artifact)
@@ -106,7 +112,16 @@ extension AppModel {
         }
 
         preparationMessage = "Mounting the developer image…"
-        try await bridge.mountDeveloperImage(DeveloperImageStore.paths)
+        do {
+            try await bridge.mountDeveloperImage(DeveloperImageStore.paths)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            if stagedPort != nil {
+                throw DeviceBridgeError.message("Developer support needs an online check. Turn off Airplane Mode, connect to Wi-Fi and tap Test connection, then retry mobile data.\n\n\(error.localizedDescription)")
+            }
+            throw error
+        }
         try Task.checkCancellation()
 
         guard try await bridge.isDeveloperImageMounted() else {

@@ -10,6 +10,7 @@ extension AppModel {
         case .cellular:
             route = .cellular
         case .unknown, .offline:
+            presentError(title: "Network unavailable", message: "Connect to Wi-Fi or mobile data to start setup, then try again.")
             return
         }
         beginGuidedLaunch(at: coordinate, route: route)
@@ -64,6 +65,7 @@ extension AppModel {
 
     func cancelCellularLaunch() {
         guard canCancelCellularLaunch else { return }
+        guidedSession.end(cellularLaunchOperationID)
         let operationID = cellularLaunchOperationID
         let needsBridgeCleanup: Bool
         if case .preparingDevice = cellularLaunchState {
@@ -128,7 +130,12 @@ extension AppModel {
     }
 
     func closeCellularLaunch() {
+        let interrupted = guidedSession.end(cellularLaunchOperationID)
         cellularLaunchTask?.cancel()
+        if interrupted, let sessionID = simulationSessionID {
+            cancelCellularHandoffWork(resetState: true)
+            Task { await stopSimulation(expectedSession: sessionID) }
+        }
         cellularLaunchTask = nil
         cellularLaunchOperationID = nil
         pendingCellularCoordinate = nil
@@ -140,6 +147,7 @@ extension AppModel {
 
     func finishCellularLaunch() {
         guard case .succeeded = cellularLaunchState else { return }
+        guidedSession.end(cellularLaunchOperationID, session: simulationSessionID)
         closeCellularLaunch()
     }
 
@@ -180,7 +188,13 @@ extension AppModel {
                 guard cellularLaunchOperationID == operationID else { return }
                 cellularLaunchState = .openingLocalDevVPN
                 didLeaveForLocalDevVPN = false
-                if RoamTunnel.isAvailable {
+                let link = WirelessLaunch.link(active: LocalPairingEndpoint.hasLocalLink, embedded: RoamTunnel.isAvailable)
+                if link == .existing {
+                    cellularLaunchTask = nil
+                    localDevVPNDidReturn()
+                    return
+                }
+                if link == .builtIn {
                     let linked = await RoamTunnel.shared.connect()
                     guard !Task.isCancelled, cellularLaunchOperationID == operationID else { return }
                     cellularLaunchTask = nil
@@ -188,11 +202,6 @@ extension AppModel {
                     else {
                         failCellularLaunch(RoamTunnel.shared.errorMessage ?? "Open Settings and connect the local tunnel.", operationID: operationID)
                     }
-                    return
-                }
-                if LocalPairingEndpoint.hasLocalLink {
-                    cellularLaunchTask = nil
-                    localDevVPNDidReturn()
                     return
                 }
                 let didOpen = await openLocalDevVPN()

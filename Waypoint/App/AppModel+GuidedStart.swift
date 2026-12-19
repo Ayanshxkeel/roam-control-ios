@@ -88,6 +88,10 @@ extension AppModel {
     }
 
     private func waitForOfflineAndStart(operationID: UUID) async {
+        // Bonjour can disappear as soon as the radios turn off. Scope the
+        // selected port to this one launch, including any user override.
+        guard let stagedPort = try? await PairingPortLookup().resolve(),
+              !Task.isCancelled, cellularLaunchOperationID == operationID else { return }
         cellularLaunchState = .waitingForAirplaneMode
 
         while cellularLaunchOperationID == operationID {
@@ -111,7 +115,7 @@ extension AppModel {
 
         do {
             cellularLaunchState = .preparingDevice
-            try await prepareDeviceCore()
+            try await prepareDeviceCore(stagedPort: stagedPort)
             try Task.checkCancellation()
 
             guard cellularLaunchOperationID == operationID else { return }
@@ -172,6 +176,7 @@ extension AppModel {
         let sessionID = UUID()
         simulationSessionID = sessionID
         simulatedCoordinate = coordinate
+        rememberSimulatedLocation(coordinate)
         UIApplication.shared.isIdleTimerDisabled = true
         SimulationNotificationMonitor.shared.beginSession(sessionID)
         publishSimulationEvent(.started, coordinate: coordinate)

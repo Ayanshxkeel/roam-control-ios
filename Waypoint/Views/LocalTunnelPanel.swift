@@ -38,7 +38,7 @@ import NetworkExtension
                     }
                     .buttonStyle(.bordered)
                     .buttonBorderShape(.capsule)
-                    .disabled(tunnel.busy || tunnel.status == .disconnecting || (tunnel.isConnected && !canDisconnect))
+                    .disabled(tunnel.busy || tunnel.status == .disconnecting || !canDisconnect)
                 }
                 Text("This connects Roam Control to this iPhone. Only the developer link uses the tunnel. Connecting may pause another VPN.")
                     .font(.footnote).foregroundStyle(.secondary)

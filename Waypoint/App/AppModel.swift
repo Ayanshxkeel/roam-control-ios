@@ -56,6 +56,7 @@ final class AppModel: ObservableObject {
     var cellularHandoffOperationID: UUID?
     var cellularLaunchTask: Task<Void, Never>?
     var cellularLaunchOperationID: UUID?
+    let guidedSession = GuidedSessionWaiter()
     var pendingCellularCoordinate: SelectedCoordinate?
     var simulationSessionID: UUID?
     var isStoppingSimulation = false
@@ -151,7 +152,7 @@ final class AppModel: ObservableObject {
     func invalidateConnectionReadiness() {
         tunnelState = .required
         developerImageState = .required
-        preparationMessage = "Reconnect LocalDevVPN and prepare the device again"
+        preparationMessage = "Reconnect the local VPN and test the device again"
     }
 }
 

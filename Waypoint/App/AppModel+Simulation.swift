@@ -15,8 +15,22 @@ extension AppModel {
             return nil
         }
 
-        if !isReady {
-            await prepareDevice()
+        if WirelessLaunch.needsGuide(path: CellularPathMonitor.shared.activeConnection,
+                                     live: simulationSessionID != nil,
+                                     ready: isReady, linked: LocalPairingEndpoint.hasLocalLink) {
+            beginAdaptiveLaunch(at: coordinate)
+            guard let id = cellularLaunchOperationID else { return nil }
+            let result = await guidedSession.wait(for: id) { [weak self] in
+                guard let self, self.cellularLaunchOperationID == id else { return }
+                if self.canCancelCellularLaunch { self.cancelCellularLaunch() }
+                else { self.closeCellularLaunch() }
+            }
+            guard let result, simulationSessionID == result else { return nil }
+            if Task.isCancelled || generation != simulationGeneration {
+                await stopSimulation(expectedSession: result)
+                return nil
+            }
+            return result
         }
         guard !Task.isCancelled, generation == simulationGeneration, !stopCoordinator.isRunning else { return nil }
         guard isReady else {
@@ -203,18 +217,11 @@ extension AppModel {
                     return
                 }
 
+                // A change of radio does not invalidate a retained session.
+                // Keep writing on the same bridge, and report actual write failures.
                 if case .succeeded = self.cellularHandoffState,
-                   !CellularPathMonitor.shared.isCellularOnly() {
-                    self.cellularHandoffState = .failed(
-                        "The phone is no longer on a cellular-only path. Location writes are paused so Waypoint does not make an unsafe cellular-only reconnect attempt."
-                    )
-                    SimulationNotificationMonitor.shared.recordHeartbeat(for: sessionID)
-                    if case .succeeded = self.cellularLaunchState {
-                        self.cellularLaunchState = .failed(
-                            "The cellular-only path changed before setup finished."
-                        )
-                    }
-                    return
+                   CellularPathMonitor.shared.activeConnection == .wifi {
+                    self.cellularHandoffState = .idle
                 }
 
                 do {
@@ -248,9 +255,12 @@ extension AppModel {
         UIApplication.shared.isIdleTimerDisabled = false
         SimulationNotificationMonitor.shared.reportUnexpectedStop(for: notificationSessionID)
         invalidateConnectionReadiness()
-        if !duringCellularHandoff {
-            isSetupPresented = true
+        if !duringCellularHandoff, cellularLaunchOperationID != nil {
+            cellularLaunchState = .failed("The device connection closed before setup finished. Check your local VPN and retry.")
+            publishSimulationEvent(.connectionLost)
+            return
         }
+        if !duringCellularHandoff { isSetupPresented = true }
         publishSimulationEvent(.connectionLost)
         if duringCellularHandoff {
             cellularHandoffState = .idle

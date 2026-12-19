@@ -58,6 +58,9 @@ struct FlightPlannerView: View {
             }
             .navigationTitle("Flight simulation")
             .toolbar { ToolbarItem(placement: .topBarLeading) { Button("Emergency", role: .destructive) { emergencyPresented = true } }; ToolbarItem(placement: .topBarTrailing) { Button("Done") { dismiss() } } }
+            .sheet(isPresented: $model.isCellularStartPresented) {
+                CellularStartView().environmentObject(model)
+            }
             .sheet(isPresented: $emergencyPresented) { EmergencyContactView().environmentObject(model) }
             .onAppear {
                 guard !initialized else { return }
