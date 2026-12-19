@@ -1,12 +1,12 @@
 # Roam Control
 
-[**Download Roam Control**](https://ayanshxkeel.github.io/roam-control-ios/) · [Connection guide](docs/CONNECTION.md) · [All beta files](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.8)
+[**Download Roam Control**](https://ayanshxkeel.github.io/roam-control-ios/) · [Connection guide](docs/CONNECTION.md) · [All beta files](https://github.com/Ayanshxkeel/roam-control-ios/releases)
 
 Test location-based experiences on a device you own or have permission to use. Play a sample route in the browser or download the native app.
 
 | Beta | Download | Setup |
 | --- | --- | --- |
-| Samsung and Android 10+ | [Signed APK](https://github.com/Ayanshxkeel/roam-control-ios/releases/download/v2.0.0-beta.8/Roam-Control-Android.apk) | Select Roam Control as the mock location app. Includes search, pins and joystick walking. |
+| Samsung and Android 10+ | [Signed APK](https://github.com/Ayanshxkeel/roam-control-ios/releases/download/android-v1.0.1/Roam-Control-Android.apk) | Select Roam Control as the mock location app. Includes search, pins and joystick walking. |
 | iPhone, Build 56 | [Standard IPA](https://github.com/Ayanshxkeel/roam-control-ios/releases/download/v2.0.0-beta.8/Roam-Control-Build56.ipa) | Sign on your computer or with SideStore. Needs a compatible external local VPN. |
 | iPhone, Build 56 with local VPN | [Experimental IPA](https://github.com/Ayanshxkeel/roam-control-ios/releases/download/v2.0.0-beta.8/Roam-Control-Build56-VPN.ipa) | Requires [Apple provisioning for Packet Tunnel on both targets](docs/LOCAL_TUNNEL.md). |
 

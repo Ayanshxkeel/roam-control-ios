@@ -1,4 +1,5 @@
 const github = "https://github.com/Ayanshxkeel/roam-control-ios";
+export const androidTag = "android-v1.0.1";
 export const tag = "v2.0.0-beta.8";
 export const links = {
   github,

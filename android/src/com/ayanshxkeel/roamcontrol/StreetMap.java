@@ -83,7 +83,7 @@ final class StreetMap extends View {
     }
     Geo centerPoint() { return Geo.fromXY(centerX, centerY); }
     void select(Geo value) { selected=value; center(value); changed.accept(value); }
-    void updateLive(Geo value) { live=value; invalidate(); }
+    void updateLive(Geo value) { if (live!=value) { live=value; invalidate(); } }
     void zoomBy(double by) { scaleBy(by, getWidth()/2f, getHeight()/2f); }
     private double scale() { return Math.pow(2, zoom) * 256 * density; }
     private void scaleBy(double by, float x, float y) {

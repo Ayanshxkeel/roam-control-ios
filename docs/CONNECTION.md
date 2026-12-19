@@ -1,6 +1,6 @@
 # Roam Control connection guide
 
-[Download the beta](https://ayanshxkeel.github.io/roam-control-ios/) · [Release files](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.8)
+[Download the beta](https://ayanshxkeel.github.io/roam-control-ios/) · [Release files](https://github.com/Ayanshxkeel/roam-control-ios/releases)
 
 ## Choose an edition
 

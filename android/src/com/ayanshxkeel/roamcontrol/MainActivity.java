@@ -33,21 +33,28 @@ public final class MainActivity extends Design {
     private int searchID;
     private EditText query;
     private AlertDialog confirmation;
+    private static void updateLabel(TextView label, String next) {
+        if (!android.text.TextUtils.equals(label.getText(), next)) label.setText(next);
+    }
+    private Boolean displayedActive;
     private final Runnable monitor=new Runnable() {
         public void run() {
             if (!resumed || map==null) return;
             Geo active=SimulationService.point;
             if (SimulationService.error!=null) { toast(SimulationService.error); SimulationService.error=null; }
             boolean running=active!=null;
-            stick.setVisibility(running?View.VISIBLE:View.GONE);
+            if (displayedActive==null || displayedActive!=running) {
+                displayedActive=running;
+                stick.setVisibility(running?View.VISIBLE:View.GONE);
+                mainAction.setText(running?"Stop & restore":"Start simulation");
+                mainAction.setBackground(bg(running?ROSE:AQUA,CLEAR,17));
+            }
             map.updateLive(active);
             int seconds=SimulationService.remainingSeconds();
-            status.setText(running ? String.format(Locale.US,"●   LIVE   %02d:%02d",seconds/60,seconds%60)
+            updateLabel(status,running ? String.format(Locale.US,"●   LIVE   %02d:%02d",seconds/60,seconds%60)
                     : (SimulationService.starting?"STARTING…":"●   READY"));
-            pinTitle.setText(running?"Mock GPS active":name);
-            detail.setText((running?active:point).label());
-            mainAction.setText(running?"Stop & restore":"Start simulation");
-            mainAction.setBackground(bg(running?ROSE:AQUA,CLEAR,17));
+            updateLabel(pinTitle,running?"Mock GPS active":name);
+            updateLabel(detail,(running?active:point).label());
             mainAction.setEnabled(!SimulationService.starting);
             if (accounts.hasSession() && SystemClock.elapsedRealtime()-lastCheck>30000) refresh();
             main.postDelayed(this,400);
@@ -131,12 +138,19 @@ public final class MainActivity extends Design {
         panel(content,submit,8);
         panel(content,action(owner || signup?"Back to sign in":"Create account",CARD,()->login(!signup && !owner,false)),10);
         if (!owner && !signup) panel(content,action("Owner sign in",INK,()->login(false,true)),10);
+        if (signup) panel(content,text("Your name, email, handle, recent activity and app version are visible to the owner. Starting a session asks you to share a typed destination.",12,MUTED,false),10);
         panel(content,text("Your session stays signed in on this device. Sign out from your profile.",12,MUTED,false),14);
         chrome(scroll);
     }
     private void refresh() {
         lastCheck=SystemClock.elapsedRealtime();
-        accounts.call(Accounts.object("action","status"),(reply,error) -> {
+        JSONObject request=Accounts.object("action","status");
+        if (profile!=null && !profile.optBoolean("is_owner")) {
+            request=Accounts.object("action","presence","app_version","1.0.1","app_build","2");
+            try { request.put("active",true); }
+            catch (JSONException impossible) { throw new IllegalStateException(impossible); }
+        }
+        accounts.call(request,(reply,error) -> {
             if (!accounts.hasSession()) { signOut(); toast("Sign in to resume."); return; }
             if (reply==null || reply.optJSONObject("profile")==null) {
                 if (!signedIn) toast("Account offline. You can still browse and select a pin.");
@@ -160,6 +174,7 @@ public final class MainActivity extends Design {
         login(false,false);
     }
     private void showMap() {
+        displayedActive=null;
         LinearLayout page=box(false), top=box(true); pad(top,16,10);
         flex(top,text("Roam Control",21,ICE,true));
         status=text("●   READY",11,AQUA,true); pad(status,10,8); status.setBackground(bg(0xff103539,CLEAR,24)); top.addView(status);
@@ -233,7 +248,7 @@ public final class MainActivity extends Design {
     }
     private void accountDialog() {
         String title=profile==null?"Roam Control":profile.optString("username","My account");
-        new AlertDialog.Builder(this).setTitle(title).setMessage("Android 1.0  ·  GPS simulation\n\nTap the map or find a place. Start a session and drag the joystick to walk. Release to pause. Stop from here or the ongoing notification.\n\nMap tiles are provided by OpenStreetMap. Place searches use your device’s geocoder. Mock locations are marked as simulated by Android.")
+        new AlertDialog.Builder(this).setTitle(title).setMessage("Android 1.0.1  ·  GPS simulation\n\nTap the map or find a place. Start a session and drag the joystick to walk. Release to pause. Stop from here or the ongoing notification.\n\nMap tiles are provided by OpenStreetMap. Place searches use your device’s geocoder. Mock locations are marked as simulated by Android.")
             .setPositiveButton("Done",null).setNeutralButton("Setup",(d,w)->showSetup()).setNegativeButton("Sign out",(d,w)->signOut()).show();
     }
     private void open(Intent intent) {
