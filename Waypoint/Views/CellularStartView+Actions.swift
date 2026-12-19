@@ -21,12 +21,9 @@ extension CellularStartView {
         switch model.cellularLaunchState {
         case .needsLocalDevVPN:
             VStack(spacing: 11) {
-                Link(destination: localDevVPNAppStoreURL) {
-                    Label("Install LocalDevVPN", systemImage: "arrow.down.app.fill")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
+                Link("Local VPN setup guide", destination: localDevVPNAppStoreURL)
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
 
                 Button {
                     model.checkLocalDevVPNInstallation()
@@ -98,7 +95,7 @@ extension CellularStartView {
                 }
 
                 Link(destination: localDevVPNAppStoreURL) {
-                    Label("View LocalDevVPN in App Store", systemImage: "arrow.up.forward.app")
+                    Label("Connection troubleshooting", systemImage: "arrow.up.forward.app")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)

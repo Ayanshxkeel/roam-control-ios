@@ -68,11 +68,7 @@ struct PulsingMapPin: View {
 
 struct ClearGlassPanel: ViewModifier {
     let cornerRadius: CGFloat
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.glassEffect(.clear, in: RoundedRectangle(cornerRadius: cornerRadius))
-        } else {
-            content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: cornerRadius))
-        }
+    func body(content: Content) -> some View {
+        content.modifier(GlassShapePanel(shape: RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)))
     }
 }

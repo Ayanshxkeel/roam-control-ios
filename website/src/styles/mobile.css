@@ -1,0 +1,170 @@
+@media (max-width: 1060px) {
+  .site-shell { width: 92%; }
+
+  .download {
+    padding: 13px 11px;
+    gap: 9px;
+  }
+
+  .download strong { font-size: 1rem; }
+  .download small { font-size: .635rem; }
+  .downloads { gap: 8px; }
+  .requirements, .availability { width: 90%; }
+  .preview { aspect-ratio: 1.02; }
+  .playback { bottom: 4%; }
+  h1 { font-size: 5.5vw; }
+}
+
+@media (max-width: 850px) {
+  .site-shell { width: min(90%, 625px); }
+  .site-header { min-height: 78px; }
+  .hero, .setup { grid-template-columns: 1fr; }
+  .hero { gap: 37px; }
+  .hero-copy { text-align: center; }
+  .intro, .downloads, .requirements, .availability { margin-inline: auto; }
+  .intro { width: min(100%, 427px); }
+
+  h1 {
+    margin: 1rem 0 1.3rem;
+    font-size: clamp(2.45rem, 10.5vw, 4.5rem);
+  }
+
+  .downloads {
+    margin-top: 1.8rem;
+    max-width: 407px;
+  }
+
+  .download {
+    text-align: left;
+    padding: 13px 17px;
+  }
+
+  .preview { aspect-ratio: 1.18; }
+
+  .setup {
+    gap: 37px;
+    padding: 44px 0;
+  }
+
+  .setup-intro { text-align: center; }
+
+  .site-footer {
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+    padding: 2rem 0;
+  }
+  .site-footer nav { justify-content: center; }
+}
+
+@media (max-width: 540px) {
+  .brand {
+    font-size: 1.1rem;
+    gap: .3rem;
+  }
+  .brand img { width: 26px; }
+
+  .site-header nav {
+    gap: .95rem;
+    font-size: .81rem;
+  }
+
+  .source {
+    min-width: 42px;
+    justify-content: center;
+    padding: 0;
+  }
+  .source span { display: none; }
+
+  .hero {
+    padding: 1.8rem 0 2.9rem;
+    gap: 27px;
+  }
+  .intro { font-size: .96rem; }
+  .kicker { font-size: .64rem; }
+
+  .download {
+    padding: 13px 12px;
+    gap: 8px;
+  }
+  .download svg:first-child { width: 22px; }
+  .download svg:last-child { width: 17px; }
+  .downloads { margin-bottom: .8rem; }
+
+  .requirements, .availability {
+    width: 100%;
+    font-size: .705rem;
+    text-wrap: balance;
+  }
+
+  .preview {
+    aspect-ratio: .96;
+    background: #0a3448;
+  }
+
+  .map {
+    height: 94%;
+    top: -1%;
+  }
+
+  .city-picker {
+    font-size: .78rem;
+    padding: 0 12px;
+  }
+  .preview-heading { padding: 14px; }
+
+  .playback {
+    width: 92%;
+    padding: 11px 13px 11px 11px;
+    border-radius: 18px;
+    gap: 12px;
+    bottom: 3.5%;
+  }
+
+  .play-state div { font-size: .78rem; }
+  .play-state span { font-size: .68rem; }
+
+  .play {
+    height: 42px;
+    width: 42px;
+  }
+  h2 { margin: 7px 0 22px; }
+
+  .guide li {
+    gap: 14px;
+    padding-bottom: 1.8rem;
+  }
+  h3 { font-size: 1.12rem; }
+  .guide p { font-size: .895rem; }
+
+  .guide li .number {
+    flex-basis: 34px;
+    height: 34px;
+    font-size: .91rem;
+  }
+
+  .guide li:not(:last-child)::before {
+    left: 16px;
+    top: 34px;
+    height: calc(100% - 34px);
+  }
+}
+
+@media (max-width: 375px) {
+  .download {
+    padding: 11px 9px;
+    gap: 6px;
+  }
+  .download svg:last-child { display: none; }
+  .play-state div { font-size: .7rem; }
+  .play-state span { font-size: .61rem; }
+  .site-header nav { gap: .65rem; }
+  .brand { font-size: .97rem; }
+  .platforms button { padding-inline: 14px; }
+  h1 { font-size: 11.7vw; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { scroll-behavior: auto; }
+  *, *::after, *::before { transition: none !important; }
+}

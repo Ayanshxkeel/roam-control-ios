@@ -146,7 +146,7 @@ extension AppModel {
     private func performStopSimulation(expectedSession: UUID?) async {
         let idle = await SimulationStopGate.waitUntilIdle { self.isChangingSimulation || self.isStoppingSimulation }
         guard idle else {
-            presentError(title: "Restore Is Still Waiting", message: "A device operation did not finish. Restoration will retry when a pending route write returns. Disconnect LocalDevVPN or restart the phone, then verify your real location in Maps.")
+            presentError(title: "Restore Is Still Waiting", message: "A device operation did not finish. Restoration will retry when a pending route write returns. Disconnect the local VPN or restart the phone, then verify your real location in Maps.")
             return
         }
         guard !isStoppingSimulation, cellularLaunchOperationID == nil else { return }
@@ -173,7 +173,7 @@ extension AppModel {
             invalidateConnectionReadiness()
             presentError(
                 title: "Could Not Confirm Real Location",
-                message: "Waypoint lost the simulation connection. Disconnect LocalDevVPN or reboot if another app still reports the simulated point.\n\n\(error.localizedDescription)"
+                message: "Waypoint lost the simulation connection. Disconnect the local VPN or reboot if another app still reports the simulated point.\n\n\(error.localizedDescription)"
             )
         }
 

@@ -9,20 +9,23 @@ struct CommunityMapHeader: View {
             tab("Regular map", selected: !communitySelected, action: selectRegular)
             tab("Community map", selected: communitySelected, action: selectCommunity)
         }
-        .padding(.horizontal, 8)
-        .modifier(ClearGlassPanel(cornerRadius: 24))
-        .frame(maxWidth: 290)
+        .padding(3)
+        .modifier(ClearGlassPanel(cornerRadius: 25))
+        .frame(maxWidth: 254)
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Map views")
     }
     private func tab(_ title: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            VStack(spacing: 3) {
-                Text(title).font(.system(size: 13, weight: selected ? .bold : .medium))
-                    .foregroundStyle(selected ? Color.primary : Color.secondary)
-                Capsule().fill(selected ? MapControlPalette.glowingCyan : Color.clear).frame(width: 22, height: 3)
-            }.frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+            Label(title == "Regular map" ? "Regular" : "Community", systemImage: title == "Regular map" ? "map.fill" : "person.2.fill")
+                .font(.system(.caption, design: .rounded, weight: .bold))
+                .lineLimit(1).minimumScaleFactor(0.8)
+                .foregroundStyle(selected ? RoamStyle.sea : Color.white)
+                .frame(maxWidth: .infinity, minHeight: 38)
+                .background(selected ? RoamStyle.aqua : .clear, in: Capsule())
+                .contentShape(Rectangle())
+                .accessibilityLabel(title)
         }.buttonStyle(.plain)
         .accessibilityValue(selected ? "Selected" : "Not selected")
         .accessibilityAddTraits(selected ? .isSelected : [])

@@ -15,7 +15,12 @@ extension RoutePlannerView {
                     .accessibilityLabel(collapsed ? "Expand route panel" : "Collapse route panel")
             }
             .buttonStyle(.plain)
-            HStack { Spacer(); Button("Emergency", systemImage: "sos.circle", role: .destructive) { emergencyPresented = true }.font(.caption).padding(.horizontal) }
+            HStack {
+                Label(collapsed ? "Trip" : "Route planner", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    .font(.headline).foregroundStyle(RoamStyle.aqua)
+                Spacer()
+                Button("Emergency", systemImage: "sos.circle", role: .destructive) { emergencyPresented = true }.font(.caption)
+            }.padding(.horizontal, 18)
             if collapsed { compactStats }
             GlassForm {
             if deviceTask == nil, let saved = interrupted {

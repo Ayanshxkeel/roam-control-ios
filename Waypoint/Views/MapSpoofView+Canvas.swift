@@ -53,40 +53,41 @@ extension MapSpoofView {
                 VStack(spacing: 4) {
                     MapCompass(scope: mapControlScope).tint(MapControlPalette.glowingCyan)
                     MapPitchToggle(scope: mapControlScope).tint(MapControlPalette.glowingCyan)
-                    Button {
-                        if let spoof = model.simulatedCoordinate {
-                            mapLocator.cancel(); zoomToCurrent(spoof)
-                        } else { mapLocator.locate() }
-                    } label: {
-                        Group {
-                            if mapLocator.locating { ProgressView().tint(MapControlPalette.glowingCyan) }
-                            else { Image(systemName: "location.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan).shadow(color: MapControlPalette.glowingCyan.opacity(0.5), radius: 3) }
-                        }.frame(width: 44, height: 44).modifier(GlassShapePanel(shape: Circle()))
-                    }.buttonStyle(.plain)
-                    .disabled(mapLocator.locating && model.simulatedCoordinate == nil)
-                    .accessibilityLabel(model.simulatedCoordinate == nil ? "Zoom to my device location" : "Zoom to my spoofed location")
-                    Button { mapOptionsPresented = true; drivingPOV = false; searchFocused = false } label: {
-                        Image(systemName: "map.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan).shadow(color: MapControlPalette.glowingCyan.opacity(0.5), radius: 3).frame(width: 44, height: 44).modifier(GlassShapePanel(shape: Circle()))
-                    }.accessibilityLabel("Map controls")
-                    Button { joystickPresented = false; searchFocused = false; isRoutePlannerExpanded = true } label: {
-                        Image(systemName: "point.topleft.down.to.point.bottomright.curvepath").font(.system(size: 16, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan).shadow(color: MapControlPalette.glowingCyan.opacity(0.5), radius: 3).frame(width: 44, height: 44).modifier(GlassShapePanel(shape: Circle()))
-                    }.accessibilityLabel("Plan a route")
-                    Button {
-                        searchFocused = false
-                        isRoutePlannerExpanded = false
-                        joystickPresented.toggle()
-                        if joystickPresented {
-                            let point = model.simulatedCoordinate ?? selection
-                            cameraPosition = .camera(MapCamera(centerCoordinate: point.coreLocationCoordinate, distance: 100, heading: 0, pitch: 0))
-                        }
-                    } label: {
-                        Image(systemName: "dot.circle.and.hand.point.up.left.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan).shadow(color: MapControlPalette.glowingCyan.opacity(0.5), radius: 3).frame(width: 44, height: 44).modifier(ClearGlassPanel(cornerRadius: 22))
-                    }.accessibilityLabel("Walking joystick").disabled(routeIsActive || model.isCellularLaunchRunning)
-                    Button { joystickPresented = false; flightPresented = true } label: {
-                        Image(systemName: "airplane").font(.system(size: 16, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan).shadow(color: MapControlPalette.glowingCyan.opacity(0.5), radius: 3).frame(width: 44, height: 44).modifier(ClearGlassPanel(cornerRadius: 22))
-                    }.accessibilityLabel("Flight simulation").disabled(routeIsActive)
+                    VStack(spacing: 0) {
+                        Button {
+                            if let spoof = model.simulatedCoordinate {
+                                mapLocator.cancel(); zoomToCurrent(spoof)
+                            } else { mapLocator.locate() }
+                        } label: {
+                            Group {
+                                if mapLocator.locating { ProgressView().tint(MapControlPalette.glowingCyan) }
+                                else { Image(systemName: "location.fill").font(.system(size: 17, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan) }
+                            }.frame(width: 44, height: 44)
+                        }.buttonStyle(.plain)
+                        .disabled(mapLocator.locating && model.simulatedCoordinate == nil)
+                        .accessibilityLabel(model.simulatedCoordinate == nil ? "Zoom to my device location" : "Zoom to my spoofed location")
+                        Button { mapOptionsPresented = true; drivingPOV = false; searchFocused = false } label: {
+                            Image(systemName: "map.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan).frame(width: 44, height: 44)
+                        }.accessibilityLabel("Map controls")
+                        Divider().frame(width: 26)
+                        Button {
+                            searchFocused = false
+                            isRoutePlannerExpanded = false
+                            joystickPresented.toggle()
+                            if joystickPresented {
+                                let point = model.simulatedCoordinate ?? selection
+                                cameraPosition = .camera(MapCamera(centerCoordinate: point.coreLocationCoordinate, distance: 100, heading: 0, pitch: 0))
+                            }
+                        } label: {
+                            Image(systemName: "dot.circle.and.hand.point.up.left.fill").font(.system(size: 16, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan).frame(width: 44, height: 44)
+                        }.accessibilityLabel("Walking joystick").disabled(routeIsActive || model.isCellularLaunchRunning)
+                        Button { joystickPresented = false; flightPresented = true } label: {
+                            Image(systemName: "airplane").font(.system(size: 16, weight: .semibold)).foregroundStyle(MapControlPalette.glowingCyan).frame(width: 44, height: 44)
+                        }.accessibilityLabel("Flight simulation").disabled(routeIsActive)
+                    }
+                    .modifier(ClearGlassPanel(cornerRadius: 23))
                     Button { joystickPresented = false; emergencyPresented = true } label: {
-                        Text("SOS").font(.system(size: 12, weight: .bold)).foregroundStyle(.red).frame(width: 44, height: 44).modifier(ClearGlassPanel(cornerRadius: 22))
+                        Text("SOS").font(.system(size: 12, weight: .bold)).foregroundStyle(Color(red: 1, green: 0.47, blue: 0.5)).frame(width: 44, height: 44).modifier(ClearGlassPanel(cornerRadius: 22))
                     }.accessibilityLabel("Emergency contact and restore")
                     AccountMenu().environmentObject(accounts)
 

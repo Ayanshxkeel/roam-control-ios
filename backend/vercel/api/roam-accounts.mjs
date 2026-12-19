@@ -15,6 +15,9 @@ ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS referral_source text NOT NULL
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS referral_handle text NOT NULL DEFAULT '';
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS profile_photo text NOT NULL DEFAULT '';
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS share_location boolean NOT NULL DEFAULT false;
+ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS app_version text;
+ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS app_build text;
+ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS app_version_reported_at timestamptz;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS last_seen timestamptz;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS app_active boolean NOT NULL DEFAULT false;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS latitude double precision;
@@ -53,7 +56,7 @@ END $$;
 CREATE INDEX IF NOT EXISTS roam_safety_user ON roam_safety_reports(account_id,created_at DESC);
 CREATE TABLE IF NOT EXISTS roam_limits (bucket text NOT NULL,window_id bigint NOT NULL,count int NOT NULL,PRIMARY KEY(bucket,window_id));
 `;
-const fields=`suspended_until,id,username,email,tiktok,instagram,referral_source,referral_handle,profile_photo,share_location,community_enabled,community_blocked,community_keep_for_owner,last_seen,CASE WHEN share_location THEN latitude ELSE NULL END AS latitude,CASE WHEN share_location THEN longitude ELSE NULL END AS longitude,CASE WHEN share_location THEN is_spoofing ELSE false END AS is_spoofing,CASE WHEN share_location THEN location_updated_at ELSE NULL END AS location_updated_at,(app_active AND last_seen > now() - interval '45 seconds') AS is_active,false AS is_owner`;
+const fields=`suspended_until,id,username,email,tiktok,instagram,referral_source,referral_handle,profile_photo,share_location,community_enabled,community_blocked,community_keep_for_owner,app_version,app_build,app_version_reported_at,last_seen,CASE WHEN share_location THEN latitude ELSE NULL END AS latitude,CASE WHEN share_location THEN longitude ELSE NULL END AS longitude,CASE WHEN share_location THEN is_spoofing ELSE false END AS is_spoofing,CASE WHEN share_location THEN location_updated_at ELSE NULL END AS location_updated_at,(app_active AND last_seen > now() - interval '45 seconds') AS is_active,false AS is_owner`;
 const owner=()=>({id:'00000000-0000-4000-8000-000000000001',username:'Owner',email:process.env.ROAM_OWNER_EMAIL,tiktok:'',instagram:'',is_owner:true});
 function photo(value){
  check(typeof value==='string'&&value.length<=80000,'Photo is too large. Choose a smaller photo.');
@@ -173,13 +176,18 @@ export function createHandler(db=pool){
     const hasLocation=b.latitude!==undefined||b.longitude!==undefined;
     check(!hasLocation||(typeof b.latitude==='number'&&Number.isFinite(b.latitude)&&Math.abs(b.latitude)<=90&&typeof b.longitude==='number'&&Number.isFinite(b.longitude)&&Math.abs(b.longitude)<=180),'Invalid coordinates.');
     const active=b.active===true;
+    const hasVersion=b.app_version!==undefined||b.app_build!==undefined;
+    const validVersion=value=>typeof value==='string'&&/^[0-9][0-9A-Za-z.+_-]{0,39}$/.test(value);
+    check(!hasVersion||(validVersion(b.app_version)&&validVersion(b.app_build)),'Invalid app version.');
     // Consent is read inside this UPDATE so a stale heartbeat cannot undo an opt-out.
     const {rows:[profile]}=await db.query(`UPDATE roam_accounts SET last_seen=now(),app_active=$2,
+      app_version=COALESCE($7,app_version),app_build=COALESCE($8,app_build),
+      app_version_reported_at=CASE WHEN $7 IS NOT NULL THEN now() ELSE app_version_reported_at END,
       latitude=CASE WHEN NOT (share_location OR (community_enabled AND NOT community_blocked)) THEN NULL WHEN $3 THEN $4 ELSE latitude END,
       longitude=CASE WHEN NOT (share_location OR (community_enabled AND NOT community_blocked)) THEN NULL WHEN $3 THEN $5 ELSE longitude END,
       is_spoofing=CASE WHEN NOT (share_location OR (community_enabled AND NOT community_blocked)) THEN false WHEN $3 THEN $6 ELSE is_spoofing END,
       location_updated_at=CASE WHEN NOT (share_location OR (community_enabled AND NOT community_blocked)) THEN NULL WHEN $3 THEN now() ELSE location_updated_at END
-      WHERE id=$1 RETURNING `+fields,[session.account_id,active,active&&hasLocation,b.latitude??null,b.longitude??null,b.spoofing===true]);
+      WHERE id=$1 RETURNING `+fields,[session.account_id,active,active&&hasLocation,b.latitude??null,b.longitude??null,b.spoofing===true,hasVersion?b.app_version:null,hasVersion?b.app_build:null]);
     return reply(200,{profile});
    }
    if(b.action==='profile-settings'){

@@ -7,11 +7,12 @@ struct SetupView: View {
     @Environment(\.dismiss) private var dismiss
     @AppStorage("favoritePin") private var favoritePinData = Data()
     @AppStorage("favoritePinName") private var favoritePinName = ""
+    @State private var showUpdates = false
     @State private var clearFavorite = false
     @State private var isChoosingPairingFile = false
     @State private var isSideStoreConfirmationPresented = false
 
-    private let localDevVPNAppStoreURL = URL(string: "https://apps.apple.com/app/id6755608044")!
+    private let localDevVPNAppStoreURL = URL(string: "https://github.com/Ayanshxkeel/roam-control-ios/blob/main/docs/CONNECTION.md")!
 
     private let pairingTypes: [UTType] = [
         UTType(filenameExtension: "mobiledevicepairing", conformingTo: .data)!,
@@ -22,6 +23,27 @@ struct SetupView: View {
 
     var body: some View {
         GlassList {
+            Section("Device connection") {
+                if RoamTunnel.isAvailable {
+                    LocalTunnelPanel(canDisconnect: model.simulatedCoordinate == nil && !model.isPreparing && !model.isCellularLaunchRunning)
+                } else {
+                    Label("External local VPN", systemImage: "network")
+                    Text("Connect a compatible local tunnel first. If you used LocalDevVPN before, check your App Store purchases.").font(.footnote).foregroundStyle(.secondary)
+                }
+                PairingOptions()
+                    .disabled(model.isPreparing || model.simulatedCoordinate != nil || model.isCellularLaunchRunning)
+                Button {
+                    Task { await model.prepareDevice() }
+                } label: {
+                    Label("Test connection", systemImage: "waveform.path.ecg")
+                }.disabled(model.isPreparing || model.simulatedCoordinate != nil || model.isCellularLaunchRunning)
+                if model.isPreparing { ProgressView(model.preparationMessage) }
+                else if model.isReady { Label("Device ready", systemImage: "checkmark.circle.fill").foregroundStyle(RoamStyle.aqua) }
+                if let issue = model.connectionIssue {
+                    Text(issue).font(.footnote).foregroundStyle(.orange).textSelection(.enabled)
+                }
+                Link("Connection guide", destination: localDevVPNAppStoreURL)
+            }
             Section("Safety & recovery") {
                 NavigationLink("Emergency contact & restore") { EmergencyContactView() }
                 Text("If iOS says Roam Control is no longer available, refresh its signing in SideStore, or reinstall the IPA over the existing app with the same Apple Account using iloader. Do not delete the app first. This launch error cannot be fixed from inside an expired app.").font(.caption).foregroundStyle(.secondary)
@@ -45,7 +67,7 @@ struct SetupView: View {
                     state: model.pairingState
                 )
                 setupRow(
-                    title: "LocalDevVPN",
+                    title: RoamTunnel.isAvailable ? "Built-in tunnel" : "Local VPN",
                     detail: tunnelDetail,
                     state: localDevVPNState
                 )
@@ -86,11 +108,6 @@ struct SetupView: View {
                 }
                 .disabled(model.isPreparing || model.simulatedCoordinate != nil)
 
-                if !model.isLocalDevVPNInstalled {
-                    Link(destination: localDevVPNAppStoreURL) {
-                        Label("Install LocalDevVPN", systemImage: "arrow.down.app.fill")
-                    }
-                }
             } header: {
                 Text("Device Setup")
             } footer: {
@@ -115,7 +132,7 @@ struct SetupView: View {
             } header: {
                 Text("Alerts")
             } footer: {
-                Text("Warns you if Waypoint can no longer confirm the spoof.")
+                Text("Warns you if Roam Control can no longer confirm the spoof.")
             }
 
             Section {
@@ -126,6 +143,10 @@ struct SetupView: View {
                 Text("Helps maintain the spoof when you switch apps. Uses more battery.")
             }
 
+            Section("About") {
+                LabeledContent("Roam Control", value: "Build " + (Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "—"))
+                Button("Updates & support") { showUpdates = true }
+            }
             Section {
                 Button("Reset Support Files", role: .destructive) {
                     model.resetDeveloperImage()
@@ -137,6 +158,8 @@ struct SetupView: View {
                 Text("Use this only if device preparation keeps failing.")
             }
         }
+        .sheet(isPresented: $showUpdates) { SocialUpdatesView { showUpdates = false } }
+        .onAppear { model.refreshLocalDevVPNAvailability() }
         .navigationTitle("Settings")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

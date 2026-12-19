@@ -1,99 +1,55 @@
-import {
-  Code,
-  DeviceMobile,
-  Lightning,
-  LockSimple,
-} from "@phosphor-icons/react";
-
+const github = "https://github.com/Ayanshxkeel/roam-control-ios";
+export const tag = "v2.0.0-beta.8";
 export const links = {
-  download:
-    "https://github.com/Ayanshxkeel/roam-control-ios/releases/download/v2.0.0-beta.7/Roam-Control-Build55.ipa",
-  github: "https://github.com/Ayanshxkeel/roam-control-ios",
-  setup: "#setup",
-  fullSetup: "https://github.com/Ayanshxkeel/roam-control-ios/blob/main/docs/SETUP.md",
-  sideStore: "https://docs.sidestore.io/docs/installation/install",
-  altStore: "https://faq.altstore.io/altstore-classic/altserver",
-  localDevVPN: "https://apps.apple.com/app/id6755608044",
-  developerMode:
-    "https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device",
+  github,
+  releases: `${github}/releases`,
+  fullSetup: `${github}/blob/main/docs/CONNECTION.md`,
+  sideStore: "https://docs.sidestore.io/docs/installation/install.html",
+  developerMode: "https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device",
   pairingTool: "https://github.com/jkcoxson/idevice_pair",
-  contributing:
-    "https://github.com/raph559/WaypointApp/blob/main/CONTRIBUTING.md",
-  security: "https://github.com/raph559/WaypointApp/blob/main/SECURITY.md",
-  license: "https://github.com/raph559/WaypointApp/blob/main/LICENSE",
+  samsung: "https://www.samsung.com/us/support/troubleshoot/TSG10001913/",
+  developerOptions: "https://developer.android.com/studio/debug/dev-options",
+  contributing: `${github}/blob/main/CONTRIBUTING.md`,
+  security: `${github}/blob/main/SECURITY.md`,
+  license: `${github}/blob/main/LICENSE`,
+};
+export const fileNames = {
+  ios: "Roam-Control-Build56.ipa",
+  vpn: "Roam-Control-Build56-VPN.ipa",
+  android: "Roam-Control-Android.apk",
 };
 
-const assetUrl = (filename) => `${import.meta.env.BASE_URL}${filename}`;
-
-export const assets = {
-  icon: assetUrl("waypoint-icon.png"),
-  heroPhone: assetUrl("waypoint-hero-phone-v3.png"),
-  setupIllustration: assetUrl("waypoint-setup-illustration-v2.png"),
-  journeySurface: assetUrl("waypoint-journey-surface-v2.png"),
+export const setup = {
+  ios: [
+    {
+      title: "Download the IPA",
+      text: "Save the iPhone file in Chrome. iOS requires a signed app, so tapping the file in Downloads won’t install it. For a first install, have a Mac or Windows PC and USB cable ready.",
+    },
+    {
+      title: "Sign and install",
+      text: "On your computer, use iloader to set up SideStore with your Apple Account. Follow the trust and Developer Mode prompts on your iPhone. Refresh SideStore once, then add the IPA in My Apps.",
+      actions: [["SideStore guide", links.sideStore], ["Developer Mode", links.developerMode]],
+    },
+    {
+      title: "Pair your iPhone",
+      text: "Import this phone’s pairing record from SideStore or Files and keep it private. The standard IPA needs a compatible local VPN. Previous LocalDevVPN users can check their App Store purchases. Open Settings in Roam Control to test your connection.",
+      actions: [["Full iPhone guide", links.fullSetup]],
+    },
+  ],
+  android: [
+    {
+      title: "Download the APK",
+      text: "In Chrome on your Android phone, save the Android file. Open Downloads and tap the APK to start installation.",
+    },
+    {
+      title: "Install on your phone",
+      text: "If asked, allow installs from Chrome for this download only. Select Install. You can turn that permission off again afterward.",
+      actions: [["Samsung installation help", links.samsung]],
+    },
+    {
+      title: "Choose your mock location app",
+      text: "On a Galaxy, go to Settings → About phone → Software information. Tap Build number seven times, then open Developer options → Select mock location app and choose Roam Control. Android beta supports fixed pins, place search and joystick walking. Route planning is currently on iPhone.",
+      actions: [["Android developer options", links.developerOptions]],
+    },
+  ],
 };
-
-export const proofPoints = [
-  { label: "Open source", icon: Code },
-  { label: "No jailbreak", icon: LockSimple },
-  { label: "No JIT", icon: Lightning },
-  { label: "iOS 26", icon: DeviceMobile },
-];
-
-export const capabilities = [
-  {
-    title: "Pick a place.",
-    body: "Search, tap the map, or drag the pin.",
-    tone: "mint",
-  },
-  {
-    title: "Start spoofing.",
-    body: "Move again without restarting the simulation.",
-    tone: "coral",
-  },
-  {
-    title: "Know when it stops.",
-    body: "Optional alerts tell you when confirmation is lost.",
-    tone: "blue",
-  },
-];
-
-export const setupSteps = [
-  {
-    title: "Choose an installer.",
-    body:
-      "Waypoint is an unsigned IPA. Use SideStore or AltStore Classic to sign and install it.",
-    tone: "mint",
-    actions: [
-      { label: "Install SideStore", href: links.sideStore },
-      { label: "Use AltStore", href: links.altStore },
-    ],
-  },
-  {
-    title: "Prepare your iPhone.",
-    body:
-      "When your installer prompts you, enable Developer Mode and restart. Install LocalDevVPN and accept its VPN permission once.",
-    tone: "coral",
-    actions: [
-      { label: "Developer Mode help", href: links.developerMode },
-      { label: "Get LocalDevVPN", href: links.localDevVPN },
-    ],
-  },
-  {
-    title: "Download Waypoint.",
-    body: "Get the latest IPA, then open it in SideStore or AltStore to install it.",
-    tone: "blue",
-    actions: [{ label: "Download IPA", href: links.download }],
-  },
-  {
-    title: "Start and pair.",
-    body:
-      "Choose a location and tap Start spoofing. Waypoint follows the active connection. If asked, import directly from SideStore or select this iPhone's pairing file from Files.",
-    tone: "mint",
-  },
-  {
-    title: "Let setup finish.",
-    body:
-      "Keep Waypoint open while it downloads about 17 MB of support files. On Wi-Fi, just wait for Spoof Active. On mobile data, follow the two guided Airplane Mode prompts.",
-    tone: "coral",
-  },
-];

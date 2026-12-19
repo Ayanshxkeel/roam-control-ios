@@ -1,35 +1,52 @@
 import SwiftUI
+import UIKit
 
 extension MapSpoofView {
     var controls: some View {
-        VStack(spacing: 7) {
-            HStack {
+        let favorite = try? JSONDecoder().decode(SelectedCoordinate.self, from: favoritePinData)
+        let live = model.simulatedCoordinate != nil
+        let coordinates = String(format: "%.5f, %.5f", selection.latitude, selection.longitude)
+        return VStack(spacing: 10) {
+            HStack(spacing: 10) {
+                Button { model.isSetupPresented = true } label: {
+                    HStack(spacing: 6) {
+                        Circle().fill(live ? .green : model.isReady ? RoamStyle.aqua : .orange)
+                            .frame(width: 7, height: 7)
+                        Text(live ? "Live" : model.isReady ? "Ready" : "Setup")
+                            .font(.caption.bold())
+                    }.padding(.horizontal, 10).padding(.vertical, 7)
+                        .background(.white.opacity(0.08), in: Capsule())
+                }.buttonStyle(.plain).accessibilityLabel("Open connection settings")
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Selected location")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                    Text(String(format: "%.6f, %.6f", selection.latitude, selection.longitude))
-                        .font(.system(.subheadline, design: .monospaced, weight: .medium))
+                    Text(favorite == selection ? (favoritePinName.isEmpty ? "Favorite pin" : favoritePinName) : "Selected pin")
+                        .font(.subheadline.bold()).lineLimit(1)
+                    Text(coordinates)
+                        .font(.system(.caption, design: .monospaced, weight: .medium))
+                        .foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.75)
                         .contentTransition(.numericText())
+                }.contextMenu {
+                    Button("Copy coordinates", systemImage: "doc.on.doc") { UIPasteboard.general.string = coordinates }
                 }
-
-                Spacer()
-
+                Spacer(minLength: 0)
+                if isSearching { ProgressView() }
                 Button {
-                    let favorite = try? JSONDecoder().decode(SelectedCoordinate.self, from: favoritePinData)
+                    if favorite != selection { favoritePinName = "" }
                     favoritePinData = favorite == selection ? Data() : ((try? JSONEncoder().encode(selection)) ?? Data())
                 } label: {
-                    let favorite = try? JSONDecoder().decode(SelectedCoordinate.self, from: favoritePinData)
                     Image(systemName: favorite == selection ? "star.fill" : "star")
-                }
-                .accessibilityLabel("Toggle favorite pin")
-
-                if isSearching {
-                    ProgressView()
-                }
+                        .foregroundStyle(favorite == selection ? Color.yellow : Color.white)
+                        .frame(width: 44, height: 44)
+                }.accessibilityLabel("Toggle favorite pin")
             }
-
             HStack(spacing: 8) {
+                Button {
+                    searchFocused = false
+                    isRoutePlannerExpanded = true
+                } label: {
+                    Label("Route", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                        .font(.subheadline.bold()).frame(minHeight: 46).padding(.horizontal, 14)
+                        .background(.white.opacity(0.10), in: Capsule())
+                }.buttonStyle(.plain).accessibilityLabel("Route planning")
                 Button {
                     pendingSpoofCoordinate = selection
                     approvedSafetyDestination = false
@@ -38,9 +55,8 @@ extension MapSpoofView {
                     Label(primaryButtonTitle, systemImage: primaryButtonSymbol)
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.borderedProminent)
-                .foregroundStyle(.black)
-                .controlSize(.regular)
+                .buttonStyle(RoamAction())
+                .lineLimit(2).minimumScaleFactor(0.8)
                 .disabled(
                     model.isChangingSimulation ||
                     model.isPreparing ||
@@ -62,18 +78,10 @@ extension MapSpoofView {
                 }
             }
 
-            Button {
-                isRoutePlannerExpanded = true
-            } label: {
-                Label("Route planning", systemImage: "chevron.down")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-
             if model.simulatedCoordinate != nil {
                 cellularHandoffControl
 
-                Text("Background keepalive is \(model.backgroundKeepAliveEnabled ? "on" : "off"). Stop restores the device's real GPS.")
+                Text("Keepalive is \(model.backgroundKeepAliveEnabled ? "on" : "off"). Stop requests real GPS.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,7 +92,7 @@ extension MapSpoofView {
         .padding(.bottom, 6)
         .tint(MapControlPalette.glowingCyan)
         .modifier(ClearGlassPanel(cornerRadius: 24))
-        .padding(.horizontal, 8)
+        .padding(.horizontal, 12)
         .padding(.bottom, 6)
     }
 
@@ -176,12 +184,12 @@ extension MapSpoofView {
     }
 
     private var primaryButtonTitle: String {
-        if model.simulatedCoordinate != nil { return "Move spoof here" }
+        if model.simulatedCoordinate != nil { return "Move here" }
         switch pathMonitor.activeConnection {
         case .wifi:
             return "Start location"
         case .cellular:
-            return "Start on mobile data"
+            return "Start on data"
         case .unknown:
             return "Checking connection…"
         case .offline:

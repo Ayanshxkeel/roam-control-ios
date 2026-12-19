@@ -1,0 +1,9 @@
+<resources>
+    <style name="Roam" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#071825</item>
+        <item name="android:colorAccent">#51EDD8</item>
+        <item name="android:statusBarColor">#071825</item>
+        <item name="android:navigationBarColor">#071825</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

@@ -9,6 +9,9 @@ ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS referral_source text NOT NULL
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS referral_handle text NOT NULL DEFAULT '';
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS profile_photo text NOT NULL DEFAULT '';
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS share_location boolean NOT NULL DEFAULT false;
+ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS app_version text;
+ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS app_build text;
+ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS app_version_reported_at timestamptz;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS last_seen timestamptz;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS app_active boolean NOT NULL DEFAULT false;
 ALTER TABLE roam_accounts ADD COLUMN IF NOT EXISTS latitude double precision;

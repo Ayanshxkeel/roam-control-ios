@@ -1,6 +1,6 @@
 # Shared accounts: Vercel + Neon
 
-**Current installer: Build 55.** See [Build 55 impact-alert limitations](BUILD55.md) and [Build 29 delivery and unread behavior](BUILD29.md). The numbered build sections below document how the app evolved; later sections supersede earlier behavior. Current layout uses the top search bar, text map tabs and right-side controls. Owner controls are in the profile/dashboard.
+**iPhone Build 56.** The client reports version and build with presence. Displaying this information requires the matching account endpoint. Older installations may display “Version not reported.” See [Build 55 impact-alert limitations](BUILD55.md) and [Build 29 delivery and unread behavior](BUILD29.md). The numbered build sections below document how the app evolved; later sections supersede earlier behavior. Current layout uses the top search bar, text map tabs and right-side controls. Owner controls are in the profile/dashboard.
 
 Roam Control uses a dedicated `/api/roam-accounts` service on the existing Overline Vercel project. It shares hosting and the Neon database, but uses separate `roam_` tables, session tokens and owner password hashes. Overline accounts and credentials are unchanged. Supabase is not required. No process on the developer's laptop is needed for account access.
 

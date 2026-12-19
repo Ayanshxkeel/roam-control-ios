@@ -1,116 +1,57 @@
-import { Info, ShieldCheck } from "@phosphor-icons/react";
+import { AndroidLogo, AppleLogo } from "@phosphor-icons/react";
 import { Disclosure } from "../components/Disclosure.jsx";
 import { TextLink } from "../components/TextLink.jsx";
-import { assets, links, setupSteps } from "../content/siteContent.js";
+import { fileNames, links, setup, tag } from "../content/siteContent.js";
 
-export function SetupSection() {
+export function SetupSection({ platform, setPlatform }) {
+  const ios = platform === "ios";
   return (
-    <section aria-labelledby="setup-title" className="setup-section" id="setup">
-      <div className="setup-aside" data-reveal>
-        <p className="section-kicker">One-time setup</p>
-        <h2 id="setup-title">
-          <span>Setup once.</span>
-          <br />
-          <span>Then just go.</span>
-        </h2>
-        <p>
-          The first connection takes a few steps. Waypoint keeps the path clear
-          and puts the right help exactly where you need it.
-        </p>
-
-        <img
-          className="setup-illustration"
-          src={assets.setupIllustration}
-          alt=""
-          width="520"
-          height="480"
-          loading="lazy"
-        />
-
-        <aside className="setup-note setup-note-security">
-          <ShieldCheck aria-hidden="true" size={24} weight="regular" />
-          <div>
-            <strong>Keep your pairing record private.</strong>
-            <p>
-              It is a trusted credential for your iPhone. Never upload it,
-              paste it into an issue, or include it in logs or screenshots.
-            </p>
-          </div>
-        </aside>
+    <section className="setup" id="setup" aria-labelledby="setup-title">
+      <div className="setup-intro">
+        <p className="kicker">Setup guide</p>
+        <h2 id="setup-title">Get started</h2>
+        <div className="platforms" role="group" aria-label="Installation instructions">
+          <button type="button" aria-pressed={ios} onClick={() => setPlatform("ios")}><AppleLogo size={20} weight="fill" />iPhone</button>
+          <button type="button" aria-pressed={!ios} onClick={() => setPlatform("android")}><AndroidLogo size={20} weight="fill" />Android</button>
+        </div>
       </div>
-
-      <div className="setup-guide">
-        <ol className="setup-steps" role="list">
-          {setupSteps.map((step, index) => (
-            <li
-              className="setup-step"
-              data-reveal
-              data-tone={step.tone}
-              key={step.title}
-              style={{ "--reveal-delay": `${index * 70}ms` }}
-            >
-              <span className="setup-step-index" aria-hidden="true">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div className="setup-step-copy">
-                <h3>{step.title}</h3>
-                <p>{step.body}</p>
-                {step.actions ? (
-                  <div className="setup-step-actions">
-                    {step.actions.map((action) => (
-                      <TextLink href={action.href} key={action.label}>
-                        {action.label}
-                      </TextLink>
-                    ))}
-                  </div>
-                ) : null}
+      <div className="guide" key={platform}>
+        <ol>
+          {setup[platform].map(({ title, text, actions }, i) => (
+            <li key={title}>
+              <span className="number" aria-hidden="true">{i + 1}</span>
+              <div>
+                <h3>{title}</h3>
+                <p>{text}</p>
+                {actions?.map(([label, href]) => <TextLink key={label} href={href}>{label}</TextLink>)}
               </div>
             </li>
           ))}
         </ol>
-
-        <div className="setup-disclosures" data-reveal>
-          <Disclosure
-            id="pairing-help"
-            label="Pairing file help"
-            meta={<span className="summary-label">Private</span>}
-          >
-            <ul>
-              <li>
-                <strong>Using SideStore:</strong> choose Import with SideStore
-                when Waypoint asks.
-              </li>
-              <li>
-                <strong>Using Files:</strong> connect the unlocked iPhone by USB,
-                trust the computer, create an RPPairing record, then save it to
-                Files on the iPhone.
-              </li>
-            </ul>
-            <TextLink href={links.pairingTool}>Open the pairing tool</TextLink>
+        {ios ? <>
+          <Disclosure id="vpn-help" label="Can I use the built-in VPN on iPhone?">
+            <p>The experimental VPN build is for registered development devices. It requires an Apple Developer team that can sign both the app and its Packet Tunnel extension. Standard free signing won’t enable it. The tunnel connects only to this phone.</p>
+            <TextLink href={links.github + "/blob/main/docs/LOCAL_TUNNEL.md"}>Signing instructions</TextLink>
+            <TextLink href={links.releases + "/download/" + tag + "/" + fileNames.vpn}>Download experimental VPN IPA</TextLink>
           </Disclosure>
-
-          <Disclosure id="mobile-data-start" label="Starting on mobile data">
-            <ol>
-              <li>Turn Wi-Fi off and confirm that 4G or 5G is working.</li>
-              <li>Choose a location and tap Start on mobile data.</li>
-              <li>
-                Follow the Airplane Mode on and off prompts exactly, keeping
-                Wi-Fi off.
-              </li>
-              <li>Wait until Waypoint confirms the spoof is active.</li>
-            </ol>
+          <Disclosure id="renew" label="Why did my iPhone app expire?">
+            <p>Free Apple signing lasts seven days. Refresh both SideStore and Roam Control before they expire. If SideStore no longer opens, reinstall it using the same Apple Account, then refresh both apps.</p>
+            <TextLink href={links.sideStore}>SideStore instructions</TextLink>
           </Disclosure>
-        </div>
-
-        <p className="setup-help" data-reveal>
-          <Info aria-hidden="true" size={19} weight="regular" />
-          <span>
-            Tap Stop before disconnecting LocalDevVPN. Need more help?{" "}
-            <a href={links.fullSetup}>
-              Open the complete troubleshooting guide.
-            </a>
-          </span>
-        </p>
+          <Disclosure id="pairing-help" label="How do I replace a pairing record?">
+            <p>Import from SideStore, or connect your unlocked iPhone to a trusted computer by USB. Create a fresh pairing record and import it in Roam Control from Files. Never share your record.</p>
+            <TextLink href={links.pairingTool}>Pairing tool</TextLink>
+          </Disclosure>
+        </> : <Disclosure id="galaxy-help" label="Where is Developer options on my Galaxy?">
+          <p>After enabling it, look near the bottom of Settings. If this is a managed device, your administrator may restrict developer options.</p>
+          <TextLink href={links.developerOptions}>Android documentation</TextLink>
+        </Disclosure>}
+        <Disclosure id="preview-help" label="Can I save the preview to my Home Screen?">
+          <p>In Chrome, use Share on iPhone or the menu on Android and choose Add to Home Screen. If the option is missing on iPhone, open this page in Safari and use Share. The interactive preview works offline after the first load. It only moves the marker on this page.</p>
+        </Disclosure>
+        <Disclosure id="demo-help" label="Does the route preview change my phone’s location?">
+          <p>The preview runs entirely in this page on an illustrated map. To simulate location on your own device, use the native app.</p>
+        </Disclosure>
       </div>
     </section>
   );

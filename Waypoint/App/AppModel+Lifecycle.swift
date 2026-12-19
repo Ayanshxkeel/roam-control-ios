@@ -12,7 +12,7 @@ extension AppModel {
             publishSimulationEvent(.connectionLost)
             presentError(
                 title: "Previous Spoof Session Ended",
-                message: "Waypoint was closed while spoofing. The developer connection is no longer being maintained, so verify your location before continuing."
+                message: "Roam Control was closed while spoofing. The developer connection is no longer being maintained, so verify your location before continuing."
             )
         }
 
@@ -51,6 +51,10 @@ extension AppModel {
     }
 
     func refreshLocalDevVPNAvailability() {
+        if RoamTunnel.isAvailable || LocalPairingEndpoint.hasLocalLink {
+            isLocalDevVPNInstalled = true
+            return
+        }
         guard let url = localDevVPNEnableURL() else {
             isLocalDevVPNInstalled = false
             return
@@ -153,7 +157,7 @@ extension AppModel {
 
     func applicationBecameInactive() {
         isApplicationActive = false
-        if case .openingLocalDevVPN = cellularLaunchState {
+        if !RoamTunnel.isAvailable, case .openingLocalDevVPN = cellularLaunchState {
             didLeaveForLocalDevVPN = true
         }
     }

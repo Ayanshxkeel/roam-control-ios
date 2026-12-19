@@ -62,6 +62,11 @@ extension AccountStore {
         guard let current = profile, !current.is_owner else { return }
         let revision = profileRevision
         var body: [String: Any] = ["active": active]
+        if let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
+           let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String {
+            body["app_version"] = version
+            body["app_build"] = build
+        }
         if active, canShareLocation, let point = spoof ?? reported, point.isValid {
             body["latitude"] = point.latitude; body["longitude"] = point.longitude
             body["spoofing"] = spoof != nil

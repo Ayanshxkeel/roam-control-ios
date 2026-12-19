@@ -17,6 +17,9 @@ struct MemberProfile: Codable, Identifiable {
     var community_blocked: Bool? = nil
     var community_keep_for_owner: Bool? = nil
     var suspended_until: String? = nil
+    var app_version: String? = nil
+    var app_build: String? = nil
+    var app_version_reported_at: String? = nil
     var last_seen: String? = nil
     var is_active: Bool? = nil
     var latitude: Double? = nil

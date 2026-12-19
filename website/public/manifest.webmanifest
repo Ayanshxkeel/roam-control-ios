@@ -1,0 +1,14 @@
+{
+  "name": "Roam Control · Route Preview",
+  "short_name": "Roam Preview",
+  "description": "Try a simulated trip on the Toronto preview map and get the native apps.",
+  "start_url": "./#features",
+  "display": "standalone",
+  "scope": "./",
+  "background_color": "#071218",
+  "theme_color": "#071218",
+  "icons": [
+    { "src": "./roam-touch.png", "sizes": "1024x1024", "type": "image/png" },
+    { "src": "./roam.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

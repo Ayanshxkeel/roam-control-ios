@@ -1,20 +1,22 @@
-# Download and run Roam Control on your iPhone
+# Standard iPhone setup
 
-Allow time for the first setup. You will need your iPhone, a compatible computer, a USB cable, an Apple Account, and internet access. The current release is an iPhone beta. Installation and background behavior can vary by device and iOS version.
+[Choose an edition and troubleshoot the connection](CONNECTION.md) · [Built-in local VPN](LOCAL_TUNNEL.md)
+
+Allow time for the first setup. You will need your iPhone, a compatible computer, a USB cable, an Apple Account, and internet access. These instructions cover the standard iPhone beta. Installation and background behavior can vary by device and iOS version.
 
 ## 1. Download the app file
 
-On your computer, open the [Roam Control release page](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.7).
+On your computer, open the [Roam Control release page](https://github.com/Ayanshxkeel/roam-control-ios/releases/tag/v2.0.0-beta.8).
 
 1. Scroll to **Assets** and expand it.
-2. Download **Roam-Control-Build55.ipa**.
+2. Download **Roam-Control-Build56.ipa**.
 3. Keep it in Downloads so you can find it in the installer.
 
 The Source code ZIP and TAR files are for developers. Choose the **.ipa** file to install the app.
 
 ## Download and open iloader on Windows
 
-You can install Roam Control on an iPhone using a Windows laptop; no Mac is needed for installation. Roam Control runs on the iPhone, while iloader on Windows signs and installs it. Use the same **Roam-Control-Build55.ipa** linked above. The Windows-to-iPhone process follows the official tools’ supported setup; it has not yet been tested end to end by this project on Windows hardware.
+You can install Roam Control on an iPhone using a Windows laptop; no Mac is needed for installation. Roam Control runs on the iPhone, while iloader on Windows signs and installs it. Use the same **Roam-Control-Build56.ipa** linked above. The Windows-to-iPhone process follows the official tools’ supported setup; it has not yet been tested end to end by this project on Windows hardware.
 
 1. Use a supported 64-bit Windows computer. The [official Windows prerequisites](https://docs.sidestore.io/docs/installation/prerequisites.html) exclude 32-bit Windows and Windows 10 on ARM. Roam Control itself requires iOS 17.4 or later.
 2. Install iTunes using the Apple download link in those prerequisites. It supplies Apple’s device-connection software. If your iPhone is not detected, the guide also suggests Apple Devices as an alternative.
@@ -23,7 +25,7 @@ You can install Roam Control on an iPhone using a Windows laptop; no Mac is need
 5. Connect your iPhone with a USB cable that supports data, unlock it, and approve **Trust This Computer** on the phone. Enter the phone’s passcode if requested.
 6. Confirm iloader lists your iPhone. Sign in to your Apple Account inside iloader and enter verification codes there when prompted. This is separate from your Roam Control account.
 7. Select your iPhone and choose **Install SideStore (Stable)**. Continue with **2. Install SideStore and prepare this iPhone** below to complete trust, Developer Mode, LocalDevVPN, SideStore sign-in and its first refresh.
-8. Return to iloader, select the same phone, click **Import IPA**, and choose **Roam-Control-Build55.ipa** from Downloads. Wait for installation to finish.
+8. Return to iloader, select the same phone, click **Import IPA**, and choose **Roam-Control-Build56.ipa** from Downloads. Wait for installation to finish.
 9. Open Roam Control on the iPhone, sign up or sign in, and follow **5. Connect LocalDevVPN** and **6. Import this iPhone’s pairing record** below. **Import with SideStore** transfers the record on the phone; you do not need AirDrop or a Mac-generated file.
 10. Complete the fixed-pin and **Stop & Restore** test below before starting a moving route. Submit the destination check-in while internet is available, before any airplane-mode handoff prompts.
 
@@ -73,7 +75,7 @@ Using iloader on your computer:
 1. Keep the iPhone connected and unlocked.
 2. Select your iPhone in iloader.
 3. Click **Import IPA**.
-4. Choose **Roam-Control-Build55.ipa** from Downloads.
+4. Choose **Roam-Control-Build56.ipa** from Downloads.
 5. Follow the signing and installation prompts.
 6. Wait for iloader to report success.
 7. Find **Roam Control** in the iPhone’s App Library.
@@ -108,7 +110,7 @@ Then continue with LocalDevVPN and pairing below. Online accounts do not replace
 
 ## 5. Connect LocalDevVPN
 
-1. Install [LocalDevVPN from the App Store](https://apps.apple.com/app/id6755608044) if you have not already.
+1. Connect a compatible local VPN. The [LocalDevVPN developer](https://github.com/jkcoxson/LocalDevVPN#download) reports that Apple removed the app from the store. Previous users can check App Store purchases. If you cannot obtain a local VPN, review the requirements for the experimental built-in edition before installing.
 2. Open it, choose **Connect**, and approve the VPN configuration prompt.
 3. Keep it connected.
 4. Use Wi-Fi for the first setup and fixed-pin test.
@@ -124,7 +126,7 @@ Roam Control uses this local connection to reach the iPhone’s developer servic
 
 If you already have a compatible remote-pairing file for this exact iPhone in Files, use **Choose Pairing File** instead. A pairing file contains private device credentials. Keep it out of screenshots, public repositories, and support reports.
 
-The setup screen shows **Pairing Record**, **LocalDevVPN**, and **Developer Support**. Follow any preparation prompts and wait until the device is ready.
+The setup screen shows **Pairing Record**, **Local VPN**, and **Developer Support**. Follow any preparation prompts and wait until the device is ready.
 
 ## 7. Try a fixed location first
 
@@ -141,7 +143,7 @@ If the fixed pin fails, resolve setup before starting a moving route.
 
 1. Start a fixed pin at your desired origin if you want the trip to begin there.
 2. Select the destination on the main map.
-3. Expand **Route planning**. The active simulated location is the default origin, and the selected pin is the destination.
+3. Tap **Route**. The active simulated location is the default origin, and the selected pin is the destination.
 4. Choose **Driving**, **Walking**, **Cycling**, or **Bus simulation**. Bus simulation uses a road route with fictional stops and waits, not real transit services or timetables.
 5. Set the departure time and review the speed settings.
 6. Tap **Preview route** and inspect the route on the map.

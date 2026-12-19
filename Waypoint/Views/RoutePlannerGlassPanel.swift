@@ -1,26 +1,16 @@
 import SwiftUI
 
 struct RoutePlannerGlassPanel: ViewModifier {
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-    private let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-    @ViewBuilder func body(content: Content) -> some View {
-        if reduceTransparency {
-            content.background(Color(white: 0.10), in: shape)
-        } else if #available(iOS 26.0, *) {
-            content
-                .background(Color.black.opacity(0.50), in: shape)
-                .glassEffect(.clear.tint(.black.opacity(0.18)), in: shape)
-        } else {
-            content
-                .background(.ultraThinMaterial, in: shape)
-                .background(Color.black.opacity(0.50), in: shape)
-        }
+    func body(content: Content) -> some View {
+        content
+            .background(RoamStyle.sea.opacity(0.58), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+            .modifier(ClearGlassPanel(cornerRadius: 26))
     }
 }
 
 struct CyanTextGlow: ViewModifier {
     func body(content: Content) -> some View {
-        content.foregroundStyle(MapControlPalette.glowingCyan)
+        content.foregroundStyle(Color(red: 0.83, green: 0.96, blue: 0.99))
             .shadow(color: .black, radius: 1, x: 0, y: 1)
             .shadow(color: .black.opacity(0.8), radius: 2)
             .shadow(color: MapControlPalette.glowingCyan.opacity(0.18), radius: 1)

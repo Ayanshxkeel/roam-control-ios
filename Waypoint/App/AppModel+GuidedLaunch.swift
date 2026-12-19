@@ -167,7 +167,8 @@ extension AppModel {
             guard let self else { return }
 
             do {
-                for artifact in DeveloperImageStore.artifacts where !DeveloperImageStore.isPresent(artifact) {
+                // Only mobile handoff needs to stage files before going offline.
+                for artifact in DeveloperImageStore.artifacts where pendingLaunchRoute == .cellular && !DeveloperImageStore.isPresent(artifact) {
                     guard cellularLaunchOperationID == operationID else { return }
                     cellularLaunchState = .cachingSupportFiles("Downloading \(artifact.label)…")
                     try await DeveloperImageStore.download(artifact)
@@ -179,20 +180,30 @@ extension AppModel {
                 guard cellularLaunchOperationID == operationID else { return }
                 cellularLaunchState = .openingLocalDevVPN
                 didLeaveForLocalDevVPN = false
-                let didOpen = await openLocalDevVPN()
-                try Task.checkCancellation()
-
-                guard cellularLaunchOperationID == operationID else { return }
-                cellularLaunchTask = nil
-                if !didOpen {
-                    if isLocalDevVPNInstalled {
-                        failCellularLaunch(
-                            "LocalDevVPN could not be opened. Update it from the App Store, then try again.",
-                            operationID: operationID
-                        )
-                    } else {
-                        cellularLaunchState = .needsLocalDevVPN
+                if RoamTunnel.isAvailable {
+                    let linked = await RoamTunnel.shared.connect()
+                    guard !Task.isCancelled, cellularLaunchOperationID == operationID else { return }
+                    cellularLaunchTask = nil
+                    if linked { localDevVPNDidReturn() }
+                    else {
+                        failCellularLaunch(RoamTunnel.shared.errorMessage ?? "Open Settings and connect the local tunnel.", operationID: operationID)
                     }
+                    return
+                }
+                if LocalPairingEndpoint.hasLocalLink {
+                    cellularLaunchTask = nil
+                    localDevVPNDidReturn()
+                    return
+                }
+                let didOpen = await openLocalDevVPN()
+                if didOpen { try await Task.sleep(for: .seconds(20)) }
+                guard !Task.isCancelled, cellularLaunchOperationID == operationID,
+                      case .openingLocalDevVPN = cellularLaunchState else { return }
+                cellularLaunchTask = nil
+                if LocalPairingEndpoint.hasLocalLink {
+                    localDevVPNDidReturn()
+                } else {
+                    failCellularLaunch("No local connection detected. Connect your local VPN manually and return to Roam Control, then retry.", operationID: operationID)
                 }
             } catch is CancellationError {
                 return
@@ -201,7 +212,7 @@ extension AppModel {
                     ? "Check your Wi-Fi connection and try again."
                     : "Turn mobile data on and try again."
                 failCellularLaunch(
-                    "Waypoint could not download its one-time support files. \(connectionAdvice)\n\n\(error.localizedDescription)",
+                    "Roam Control could not download its one-time support files. \(connectionAdvice)\n\n\(error.localizedDescription)",
                     operationID: operationID
                 )
             }

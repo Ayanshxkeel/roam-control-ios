@@ -3,7 +3,6 @@ import SwiftUI
 
 @MainActor
 struct MapSpoofView: View {
-    var openSupport: () -> Void
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var accounts: AccountStore
     @EnvironmentObject var sharingTracker: SharedLocationTracker
@@ -65,8 +64,7 @@ struct MapSpoofView: View {
     private static let storedCoordinateKey = "selectedCoordinate"
     private static let defaultCoordinate = SelectedCoordinate(latitude: 48.8566, longitude: 2.3522)
 
-    init(openSupport: @escaping () -> Void) {
-        self.openSupport = openSupport
+    init() {
         let initial = Self.loadStoredCoordinate() ?? Self.defaultCoordinate
         let region = MKCoordinateRegion(
             center: initial.coreLocationCoordinate,

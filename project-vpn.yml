@@ -1,0 +1,34 @@
+# Overlay for installations signed with Apple's Packet Tunnel capability.
+# The unmodified default project stays usable with personal-team signing.
+include:
+  - project.yml
+targets:
+  Waypoint:
+    settings:
+      base:
+        CODE_SIGN_ENTITLEMENTS: RoamTunnel/PacketTunnel.entitlements
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: "$(inherited) ROAM_LOCAL_TUNNEL"
+    dependencies:
+      - target: RoamLocalTunnel
+        embed: true
+  RoamLocalTunnel:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: RoamTunnel
+        excludes:
+          - Info.plist
+          - PacketTunnel.entitlements
+    settings:
+      base:
+        APPLICATION_EXTENSION_API_ONLY: YES
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: RoamTunnel/PacketTunnel.entitlements
+        CURRENT_PROJECT_VERSION: 56
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: RoamTunnel/Info.plist
+        MARKETING_VERSION: "2.0"
+        PRODUCT_BUNDLE_IDENTIFIER: com.ayanshxkeel.roamcontrol2.localtunnel
+        SKIP_INSTALL: YES
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO

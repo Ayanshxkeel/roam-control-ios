@@ -50,6 +50,11 @@ test('cross-device sessions, owner access, messages and deletion',async()=>{
  assert.equal((await call({action:'owner-signin',email:'owner@example.test',passwords:['bad','bad','bad']})).status,401);
  const o=await call({action:'owner-signin',email:'owner@example.test',passwords});assert.equal(o.status,200);assert.equal(o.profile.is_owner,true);
  assert.equal((await call({action:'list'},o.token)).members.length,2);
+ const version=await call({action:'presence',active:true,app_version:'2.0',app_build:'56'},a.token);
+ assert.equal(version.profile.app_build,'56');assert.ok(version.profile.app_version_reported_at);
+ assert.equal((await call({action:'presence',active:true,app_build:'56'},a.token)).status,400);
+ assert.equal((await call({action:'presence',active:true},a.token)).profile.app_version,'2.0');
+ assert.ok(!(await call({action:'status'},b.token)).profile.app_version);
  // Presence stays private unless the account explicitly enables sharing.
  let presence=await call({action:'presence',active:true,latitude:43.6,longitude:-79.4,spoofing:true,id:b.profile.id},a.token);
  assert.equal(presence.status,200);assert.equal(presence.profile.latitude,null);assert.equal(presence.profile.is_active,true);

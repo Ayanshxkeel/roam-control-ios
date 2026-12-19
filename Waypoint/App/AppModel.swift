@@ -22,6 +22,7 @@ final class AppModel: ObservableObject {
     @Published var simulationEvent: SimulationEvent?
     @Published var cellularHandoffState: CellularHandoffState = .idle
     @Published var cellularLaunchState: CellularLaunchState = .idle
+    @Published var connectionIssue: String?
     @Published var isLocalDevVPNInstalled = false
     @Published var isSideStoreAvailable = false
     @Published var disconnectAlertsEnabled = false

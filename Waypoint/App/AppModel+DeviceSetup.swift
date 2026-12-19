@@ -9,11 +9,12 @@ extension AppModel {
             return
         }
 
+        connectionIssue = nil
         do {
             try await prepareDeviceCore()
         } catch {
             await recordPreparationFailure(error)
-            presentError(title: "Device Preparation Failed", error: error)
+            if !isSetupPresented { presentError(title: "Device Preparation Failed", error: error) }
         }
     }
 
@@ -53,12 +54,39 @@ extension AppModel {
         isPreparing = true
         defer { isPreparing = false }
 
+        connectionIssue = nil
         pairingState = .ready
         tunnelState = .checking
         developerImageState = .required
-        preparationMessage = "Connecting through LocalDevVPN…"
-
-        try await bridge.connect(pairingFile: PairingFileStore.fileURL)
+        if RoamTunnel.isAvailable {
+            preparationMessage = "Starting the local VPN…"
+            let tunnel = RoamTunnel.shared
+            if !tunnel.isConnected {
+                guard await tunnel.connect() else {
+                    throw DeviceBridgeError.message(tunnel.errorMessage ?? "Connect the local VPN in Settings.")
+                }
+            }
+        }
+        try Task.checkCancellation()
+        guard LocalPairingEndpoint.hasLocalLink else {
+            throw DeviceBridgeError.message("Local VPN link missing. Connect the local VPN and use its default device address 10.7.1.1 and tunnel address 10.7.0.1.")
+        }
+        preparationMessage = "Finding this iPhone’s pairing service…"
+        let port = try await PairingPortLookup().resolve()
+        try Task.checkCancellation()
+        preparationMessage = "Connecting on port \(port)…"
+        do {
+            try await bridge.connect(pairingFile: PairingFileStore.fileURL, port: port)
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch {
+            let details = error.localizedDescription
+            if details.localizedCaseInsensitiveContains("plist") || details.contains("public_key") {
+                pairingState = .failed("Check pairing record")
+                throw DeviceBridgeError.message("Pairing failed on port \(port). Check the pairing port in Settings. Import a new pairing file from this iPhone if the record is old or invalid.")
+            }
+            throw DeviceBridgeError.message("Couldn’t reach this iPhone on port \(port). Check the local VPN, Local Network permission and Developer Mode. Unlock the phone before retrying.\n\n\(details)")
+        }
         try Task.checkCancellation()
         tunnelState = .ready
         developerImageState = .checking
@@ -90,6 +118,7 @@ extension AppModel {
     }
 
     func recordPreparationFailure(_ error: Error) async {
+        connectionIssue = error.localizedDescription
         await bridge.disconnect()
         if !tunnelState.isReady {
             tunnelState = .failed(error.localizedDescription)

@@ -4,7 +4,6 @@ import IDevice
 
 final class DeviceBridge: @unchecked Sendable {
     static let localDevVPNAddress = "10.7.0.1"
-    static let remotePairingPort: UInt16 = 49_152
 
     private let executor = DeviceOperationQueue()
 
@@ -17,10 +16,10 @@ final class DeviceBridge: @unchecked Sendable {
         cleanupAll()
     }
 
-    func connect(pairingFile: URL) async throws {
+    func connect(pairingFile: URL, port: UInt16) async throws {
         try await perform {
             try PairingFileStore.normalizeSavedRecord()
-            try self.connectSynchronously(pairingPath: pairingFile.path)
+            try self.connectSynchronously(pairingPath: pairingFile.path, port: port)
         }
     }
 
@@ -93,18 +92,19 @@ final class DeviceBridge: @unchecked Sendable {
         try await executor.perform(cancellationAware: cancellationAware, operation)
     }
 
-    private func connectSynchronously(pairingPath: String) throws {
+    private func connectSynchronously(pairingPath: String, port: UInt16) throws {
         cleanupAll()
 
         var address = sockaddr_in()
+        address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         address.sin_family = sa_family_t(AF_INET)
-        address.sin_port = in_port_t(Self.remotePairingPort).bigEndian
+        address.sin_port = in_port_t(port).bigEndian
 
         let parsed = Self.localDevVPNAddress.withCString {
             inet_pton(AF_INET, $0, &address.sin_addr)
         }
         guard parsed == 1 else {
-            throw DeviceBridgeError.message("The LocalDevVPN loopback address is invalid.")
+            throw DeviceBridgeError.message("The local tunnel address is invalid.")
         }
 
         var pairingHandle: OpaquePointer?
@@ -137,7 +137,7 @@ final class DeviceBridge: @unchecked Sendable {
         do {
             try consume(
                 tunnelError,
-                fallback: "Could not reach this iPhone through LocalDevVPN."
+                fallback: "Could not reach this iPhone through the local tunnel on port \(port)."
             )
             guard adapter != nil, handshake != nil else {
                 throw DeviceBridgeError.message("The developer tunnel opened without valid connection handles.")

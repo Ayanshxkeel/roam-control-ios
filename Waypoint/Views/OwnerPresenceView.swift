@@ -44,6 +44,14 @@ struct MemberPresenceSummary: View {
                     Text(member.username).font(.headline)
                     if member.appearsActive(at: context.date) { Circle().fill(.green).frame(width: 9, height: 9).accessibilityLabel("Active recently") }
                 }
+                if let version = member.app_version, let build = member.app_build {
+                    Label("Version \(version) · Build \(build)", systemImage: "iphone").font(.caption.bold()).foregroundStyle(RoamStyle.aqua)
+                    if let stamp = member.app_version_reported_at {
+                        if let reported = try? Date(stamp, strategy: .iso8601.time(includingFractionalSeconds: true)) {
+                            Text("Reported \(reported.formatted(date: .abbreviated, time: .shortened))").font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                } else { Text("Version not reported").font(.caption).foregroundStyle(.secondary) }
                 if let last = member.lastSeenDate { Text("Last active: \(last.formatted(date: .abbreviated, time: .standard))").font(.caption) }
                 else { Text("Last active: not reported yet").font(.caption) }
                 if let point = member.sharedCoordinate {

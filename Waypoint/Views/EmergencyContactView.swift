@@ -120,7 +120,7 @@ struct EmergencyContactView: View {
             await model.stopSimulation()
             guard alertID == operation else { return }
             restoring = false
-            restoreStatus = "Restoration was requested. Verify real GPS in Maps. If it remains spoofed, disconnect LocalDevVPN or restart the phone."
+            restoreStatus = "Restoration was requested. Verify real GPS in Maps. If it remains spoofed, disconnect the local VPN or restart the phone."
         }
     }
     private func startAlert() {

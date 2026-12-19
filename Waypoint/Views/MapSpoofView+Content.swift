@@ -175,19 +175,19 @@ extension MapSpoofView {
     var searchHeader: some View {
         HStack(spacing: 8) {
             HStack(spacing: 8) {
-                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search a place or address", text: $searchText)
+                Image(systemName: "magnifyingglass").foregroundStyle(RoamStyle.aqua)
+                TextField("Search places or addresses", text: $searchText)
                     .focused($searchFocused).submitLabel(.search)
                     .autocorrectionDisabled()
-                    .accessibilityLabel("Search a place or address")
+                    .accessibilityLabel("Search places or addresses")
                 if !searchText.isEmpty {
                     Button { searchText = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }.accessibilityLabel("Clear search")
                 }
                 if isSearching { ProgressView().controlSize(.small) }
             }.padding(.horizontal, 12).frame(height: 44).modifier(GlassShapePanel(shape: Capsule()))
             Button { searchFocused = false; model.isSetupPresented = true } label: {
-                Image(systemName: model.isReady ? "checkmark.shield.fill" : "gearshape.fill")
-                    .foregroundStyle(model.isReady ? .green : .primary)
+                Image(systemName: "slider.horizontal.3")
+                    .foregroundStyle(model.isReady ? RoamStyle.aqua : Color.white)
                     .frame(width: 44, height: 44).modifier(GlassShapePanel(shape: Circle()))
             }.accessibilityLabel("Settings")
         }
@@ -300,7 +300,7 @@ extension MapSpoofView {
             }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("LocalDevVPN must still be connected, Airplane Mode must be ON, and Wi-Fi must be OFF. After tapping Prepare, wait until Waypoint says “Turn Airplane Mode off now”, then switch it off in Control Center while keeping Wi-Fi off.")
+            Text("The local VPN must still be connected, Airplane Mode must be ON, and Wi-Fi must be OFF. After tapping Prepare, wait until Roam Control says “Turn Airplane Mode off now”, then switch it off in Control Center while keeping Wi-Fi off.")
         }
         .confirmationDialog(
             "Resume location updates?",

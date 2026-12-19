@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>UIUserInterfaceStyle</key>
+	<string>Dark</string>
+	<key>NSBonjourServices</key>
+	<array><string>_remotepairing._tcp</string></array>
 	<key>AccountServerURL</key>
 	<string>https://overline-orcin.vercel.app/api/roam-accounts</string>
 	<key>CFBundleDevelopmentRegion</key>
@@ -85,7 +89,7 @@
 	<key>NSMotionUsageDescription</key>
 	<string>If you enable experimental impact alerts, Roam Control uses motion sensor spikes while open and spoofing to warn you, request GPS restoration, and offer a call to your saved contact. This is not reliable crash detection. Sensor data is not uploaded.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>Waypoint connects to this iPhone through LocalDevVPN to use Apple's developer location-simulation service.</string>
+	<string>Roam Control looks up this iPhone’s own pairing port and connects through a local tunnel to use Apple's developer location-simulation service.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>While spoofing, Waypoint uses low-accuracy background location activity to keep its developer connection alive when you switch apps.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

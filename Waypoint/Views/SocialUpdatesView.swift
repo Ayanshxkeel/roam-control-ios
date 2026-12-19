@@ -4,10 +4,10 @@ struct SocialUpdatesView: View {
     let continueToApp: () -> Void
     var body: some View {
         ZStack {
-            LinearGradient(colors: [.cyan.opacity(0.28), .indigo.opacity(0.22), .clear], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+            RoamBackdrop()
             ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    Image(systemName: "megaphone.fill").font(.system(size: 38)).foregroundStyle(.cyan).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 18) {
+                    RouteSignature()
                     Text("Stay in the loop").font(.largeTitle.bold())
                     Text("Check TikTok or Instagram daily for Roam Control updates.").font(.title3)
                     Text("Follow the builder on social media to stay up to date with the latest features, fixes, and new builds.").foregroundStyle(.secondary)
@@ -16,12 +16,14 @@ struct SocialUpdatesView: View {
                         Link("Instagram · @ayan.shxkeel", destination: URL(string: "https://www.instagram.com/ayan.shxkeel/")!)
                         Link("LinkedIn · Ayan Shakeel", destination: URL(string: "https://www.linkedin.com/in/ayan-shakeel/")!)
                         Link("GitHub · Ayanshxkeel", destination: URL(string: "https://github.com/Ayanshxkeel")!)
+                        Text("Support the builder for $0.99").font(.subheadline)
+                        Text("ayanshxkeel@gmail.com").textSelection(.enabled).font(.caption)
                         Link("Explore my other builds", destination: URL(string: "https://ayanshxkeel.github.io/")!)
                     }.font(.headline).frame(maxWidth: .infinity, alignment: .leading)
                     Button(action: continueToApp) {
                         Text("Continue to Roam Control").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 10)
-                    }.buttonStyle(.borderedProminent)
-                }.padding(18).modifier(ClearGlassPanel(cornerRadius: 30)).padding()
+                    }.buttonStyle(RoamAction())
+                }.tint(RoamStyle.aqua).padding(24).frame(maxWidth: 510)
             }
         }
     }

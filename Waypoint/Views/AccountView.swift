@@ -8,12 +8,13 @@ struct AccountGate: View {
     @StateObject private var contacts = EmergencyContactStore()
     @StateObject private var impactAlerts = ImpactAlertController()
     @Environment(\.scenePhase) private var phase
-    @State private var showUpdates = true
+    @State private var showUpdates = false
+    @AppStorage("updates.lastSeen") private var lastSeen: Double = 0
     @State private var showingInbox = false
     @State private var lastLocationPublish = Date.distantPast
     var body: some View {
         Group {
-            if !accounts.checked { ProgressView("Checking your account…") }
+            if !accounts.checked { ZStack { RoamBackdrop(); VStack { RouteSignature(); ProgressView("Checking your account…") }.padding(26) } }
             else if accounts.profile != nil {
                 if let end = accounts.suspensionEnd, end > Date() {
                     SuspensionAccessView(end: end) { accountContent }.environmentObject(accounts)
@@ -39,8 +40,11 @@ struct AccountGate: View {
         }
         .sheet(isPresented: $showingInbox) { MessageInboxView().environmentObject(accounts) }
         .fullScreenCover(isPresented: $showUpdates) { SocialUpdatesView { showUpdates = false } }
-        .onChange(of: phase) { previous, next in
-            if previous == .background && next == .active { showUpdates = true }
+        .onChange(of: accounts.profile?.id, initial: true) { _, id in
+            guard id != nil, !Calendar.current.isDateInToday(Date(timeIntervalSince1970: lastSeen)),
+                  !model.isCellularLaunchRunning, model.simulatedCoordinate == nil else { return }
+            lastSeen = Date().timeIntervalSince1970
+            showUpdates = true
         }
         .task { await accounts.restore() }
         .task(id: "inbox-\(phase)-\(accounts.profile?.id.uuidString ?? "signed-out")") {
@@ -121,13 +125,12 @@ private struct SignInView: View {
     var body: some View {
         GlassNavigationStack {
             ZStack {
-                LinearGradient(colors: [.cyan.opacity(0.22), .blue.opacity(0.1), .clear], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
                 ScrollView {
                     VStack(alignment: .leading, spacing: 14) {
-                        Image(systemName: "location.north.circle.fill").font(.system(size: 46)).foregroundStyle(.cyan)
-                        Text("Roam Control").font(.largeTitle.bold())
-                        Text(creating ? "Create your account" : "Welcome back").font(.title2.bold())
-                        Text("Use your Roam Control account here, not the Apple Account used to install the app.").font(.caption).foregroundStyle(.secondary)
+                        RouteSignature()
+                        Text(ownerLogin ? "Owner access" : creating ? "Create an account" : "Welcome back")
+                            .font(.title2.bold())
+                        Text("Use your Roam Control email and password.").font(.subheadline).foregroundStyle(.secondary)
                         Picker("Account", selection: $creating) { Text("Sign in").tag(false); Text("Sign up").tag(true) }.pickerStyle(.segmented).disabled(ownerLogin)
                         VStack(spacing: 16) {
                             if creating && !ownerLogin {
@@ -156,7 +159,7 @@ private struct SignInView: View {
                                     }
                                 }
                             }
-                        }.textFieldStyle(.roundedBorder).textInputAutocapitalization(.never).autocorrectionDisabled()
+                        }.textFieldStyle(RoamEntry()).textInputAutocapitalization(.never).autocorrectionDisabled()
                         Toggle("Owner sign-in", isOn: $ownerLogin).onChange(of: ownerLogin) { _, value in if value { creating = false } }
                         Toggle("Stay logged in", isOn: $stay)
                         if creating {
@@ -176,14 +179,14 @@ private struct SignInView: View {
                             }
                         } label: {
                             HStack { Spacer(); if accounts.busy { ProgressView() }; Text(ownerLogin ? "Owner sign-in" : (creating ? "Create account" : "Sign in")); Spacer() }.padding(8)
-                        }.buttonStyle(.borderedProminent)
+                        }.buttonStyle(RoamAction())
                             .disabled(accounts.busy || (ownerLogin && (password2.isEmpty || password3.isEmpty)) || !accounts.configured || email.isEmpty || password.isEmpty || (creating && (referralSource.isEmpty || referralHandle.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "@", with: "").isEmpty || username.trimmingCharacters(in: .whitespaces).isEmpty || password.count < 8)))
                         if accounts.authenticating {
                             Text("Connecting to your Roam Control account. If this stalls, cancel and try again with internet connected; airplane mode may prevent sign-in.").font(.caption).foregroundStyle(.secondary)
                             Button("Cancel sign-in") { signInTask?.cancel(); accounts.cancelAuthentication() }
                         }
                         if creating { Text("Use at least 8 characters for your password. Your account is available immediately after sign-up.").font(.caption).foregroundStyle(.secondary) }
-                    }.padding(20).modifier(ClearGlassPanel(cornerRadius: 30)).padding()
+                    }.padding(20).frame(maxWidth: 510).padding(.vertical, 6)
                 }
             }
         }
@@ -231,9 +234,13 @@ private struct AccountPanel: View {
         GlassNavigationStack {
             GlassList {
                 Section("Your account") {
-                    ProfileAvatar(photo: accounts.profile?.profile_photo, size: 46)
-                    Text(accounts.profile?.username ?? "")
-                    Text(accounts.profile?.email ?? "").font(.caption)
+                    HStack(spacing: 14) {
+                        ProfileAvatar(photo: accounts.profile?.profile_photo, size: 52)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(accounts.profile?.username ?? "").font(.headline)
+                            Text(accounts.profile?.email ?? "").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.padding(.vertical, 6)
                     if accounts.profile?.is_owner == false {
                         Toggle("Share location with builder", isOn: Binding(get: { accounts.profile?.share_location == true && !accounts.locationSharingPaused }, set: { value in Task { await accounts.updateSharing(value) } })).disabled(accounts.busy)
                         Text("Sharing includes your spoofing status and coordinates, or device-reported location when not spoofing. Turning it off stops new sharing immediately; stored server coordinates clear when connected.").font(.caption).foregroundStyle(.secondary)
